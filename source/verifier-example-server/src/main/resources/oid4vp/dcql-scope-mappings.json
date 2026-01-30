@@ -1,0 +1,14 @@
+[
+  {
+    "scope": "sdjwt_test",
+    "description": "National ID credential query",
+    "enabled": true,
+    "dcqlQuery": "{\"credentials\":[{\"id\":\"national_id\",\"format\":\"dc+sd-jwt\",\"meta\":{\"vct_values\":[\"https://credentials.gov.kr/identity_credential\"]}}]}"
+  },
+  {
+    "scope": "opendid_vc_test",
+    "description": "Mobile Driver License credential query",
+    "enabled": true,
+    "dcqlQuery": "{\"credentials\":[{\"id\":\"student_id\",\"format\":\"opendid_vc\",\"meta\":{\"credential_schema_id_values\":[\"http://10.48.17.124:8084/issuer/api/v1/vc/vcschema?name=tec.student_id\"]}}]}"
+  }
+]
