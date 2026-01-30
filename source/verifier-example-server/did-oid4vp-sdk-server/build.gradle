@@ -39,6 +39,8 @@ jar {
     exclude 'org/apache/**'
     exclude 'org/slf4j/**'
     exclude 'ch/qos/logback/**'
+
+    archiveClassifier.set('')
 }
 
 configurations {
