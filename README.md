@@ -16,7 +16,6 @@ This repository consists of two main components:
 > **Note**: `did-oid4vp-sdk-server` is the actual SDK, and `verifier-example-server` is an example application that integrates this SDK. For SDK integration methods, please refer to the example server implementation or the [OID4VP SDK Integration Guide](docs/api/OID4VP_SDK-INTEGRATION_GUIDE.md).
 
 ## Software Specifications
-
 | Category | Details |
 |----------|---------|
 | OS | macOS / Linux / Windows 10 or later |
@@ -29,7 +28,6 @@ This repository consists of two main components:
 | Other Requirements | Minimum 2GB RAM, 10GB disk space |
 
 ## Folder Structure
-
 Overview of the main folders and documents in the project directory:
 
 ```
@@ -109,6 +107,4 @@ The Change Log contains detailed records of version-specific changes and updates
 For details on contribution procedures and code of conduct, please refer to [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ## License
-
 [Apache 2.0](LICENSE)
->>>>>>> d69901d (feat: Initial release of OID4VP SDK Server v3.0.0)
