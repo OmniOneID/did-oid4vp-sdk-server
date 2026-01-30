@@ -1,7 +1,5 @@
-<<<<<<< HEAD
-# did-oid4vp-sdk-server
-=======
-# OID4VP SDK Server
+OID4VP SDK Server
+==
 
 Welcome to the OID4VP SDK Server Repository. <br>
 This repository contains the source code, documentation, and related resources for the OID4VP (OpenID for Verifiable Presentations) SDK Server.
