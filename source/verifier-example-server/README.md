@@ -76,6 +76,15 @@ Uses JSON configuration files without a database. Enable by setting the active p
 | `/oid4vp/request/{request_id}` | GET | Get Authorization Request (JAR) |
 | `/oid4vp/response` | POST/GET | Receive and verify VP Token |
 
+## Testing & Configuration
+
+After running the server, the following endpoints are available for development and testing:
+
+| Endpoint | Description |
+|----------|-------------|
+| `http://localhost:8088/oid4vp/test` | Interactive test page for verifying OID4VP protocol flows |
+| `http://localhost:8088/oid4vp/config` | Runtime configuration page (changes take effect immediately) |
+
 ## Related Documents
 
 - [OID4VP SDK Integration Guide](../../docs/api/OID4VP_SDK-INTEGRATION_GUIDE.md)
