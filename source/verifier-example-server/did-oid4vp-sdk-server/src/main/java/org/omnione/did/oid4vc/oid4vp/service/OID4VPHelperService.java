@@ -39,7 +39,10 @@ import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.omnione.did.oid4vc.dcql.core.DCQLCredentialMatcher;
 import org.omnione.did.oid4vc.dcql.core.DCQLQueryValidator;
+import org.omnione.did.oid4vc.dcql.core.credential.ParsedCredential;
+import org.omnione.did.oid4vc.dcql.exception.DCQLException;
 import org.omnione.did.oid4vc.dcql.datamodel.DCQLQuery;
 import org.omnione.did.oid4vc.oid4vp.util.crypto.VPTokenEncryptor;
 import org.springframework.stereotype.Component;
@@ -480,12 +483,14 @@ public class OID4VPHelperService {
 
         for (Object credentialObj : credentials) {
           String credential = convertToString(credentialObj);
+          log.debug("credential : {}", credential);
 
           // Find appropriate verifier
           VPTokenVerifier verifier = findVerifier(credential);
           if (verifier == null) {
             throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_NO_VERIFIER_FOUND);
           }
+          log.debug("verifier format : {}", verifier.getFormat());
 
           // Check format
           if (dcqlIndex < dcqlCredentials.size()) {
@@ -501,6 +506,23 @@ public class OID4VPHelperService {
               throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_FORMAT_MISMATCH,
                   "Position " + dcqlIndex + " - Expected format: " + expectedCredential.getFormat() +
                       ", Actual: " + verifier.getFormat());
+            }
+
+            // 3. Meta condition validation
+            if (expectedCredential.getMeta() != null && !expectedCredential.getMeta().isEmpty()) {
+              try {
+                ParsedCredential parsedCredential = DCQLCredentialMatcher.parseCredential(
+                    credential, expectedCredential.getFormat());
+
+                if (!DCQLCredentialMatcher.matchesMetadata(parsedCredential, expectedCredential.getMeta())) {
+                  throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_META_MISMATCH,
+                      "Position " + dcqlIndex + " - Meta condition not satisfied for credential: " + credentialType);
+                }
+                log.debug("Meta condition validated for credential: {}", credentialType);
+              } catch (DCQLException e) {
+                throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_META_MISMATCH,
+                    "Position " + dcqlIndex + " - Failed to parse credential for meta validation: " + e.getMessage());
+              }
             }
           }
 

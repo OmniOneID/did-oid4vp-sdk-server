@@ -54,6 +54,7 @@ public enum OID4VPErrorCode implements OID4VPErrorCodeInterface {
     ERR_CODE_VP_DCQL_NO_CREDENTIALS(ERR_CODE_VP_BASE, "007", "DCQL Query has no credentials defined"),
     ERR_CODE_VP_FORMAT_MISMATCH(ERR_CODE_VP_BASE, "008", "Credential format mismatch"),
     ERR_CODE_VP_CREDENTIAL_COUNT_MISMATCH(ERR_CODE_VP_BASE, "009", "Credential count mismatch"),
+    ERR_CODE_VP_META_MISMATCH(ERR_CODE_VP_BASE, "010", "Credential meta condition not satisfied"),
 
     // JWS/JWT (04)
     ERR_CODE_JWS_BASE(ERR_CODE_OID4VP_BASE, "04", ""),

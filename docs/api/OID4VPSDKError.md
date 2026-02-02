@@ -100,18 +100,19 @@ public class OID4VPException extends Exception {
 
 ## 3. VP Token Processing (03xxx)
 
-| Error Code    | Error Message                          | Description | Action Required                                      |
-|---------------|----------------------------------------|-------------|------------------------------------------------------|
-| SSOID4VP03000 | VP Token cannot be null or empty       | -           | Provide a valid VP Token.                            |
-| SSOID4VP03001 | Failed to parse VP Token               | -           | Check VP Token format and structure.                 |
-| SSOID4VP03002 | Invalid credential format              | -           | Verify the credential format is supported.           |
-| SSOID4VP03003 | No suitable verifier found             | -           | Register a VPTokenVerifier for the credential format.|
-| SSOID4VP03004 | VP verification failed                 | -           | Check credential signatures and public keys.         |
-| SSOID4VP03005 | Insufficient public keys provided      | -           | Provide all required issuer/holder public keys.      |
-| SSOID4VP03006 | DCQL ID not found in query             | -           | Ensure VP Token contains credentials matching DCQL.  |
-| SSOID4VP03007 | DCQL Query has no credentials defined  | -           | Add credential definitions to the DCQL query.        |
-| SSOID4VP03008 | Credential format mismatch             | -           | Verify credential format matches DCQL query.         |
+| Error Code    | Error Message                          | Description | Action Required                                          |
+|---------------|----------------------------------------|-------------|----------------------------------------------------------|
+| SSOID4VP03000 | VP Token cannot be null or empty       | -           | Provide a valid VP Token.                                |
+| SSOID4VP03001 | Failed to parse VP Token               | -           | Check VP Token format and structure.                     |
+| SSOID4VP03002 | Invalid credential format              | -           | Verify the credential format is supported.               |
+| SSOID4VP03003 | No suitable verifier found             | -           | Register a VPTokenVerifier for the credential format.    |
+| SSOID4VP03004 | VP verification failed                 | -           | Check credential signatures and public keys.             |
+| SSOID4VP03005 | Insufficient public keys provided      | -           | Provide all required issuer/holder public keys.          |
+| SSOID4VP03006 | DCQL ID not found in query             | -           | Ensure VP Token contains credentials matching DCQL.      |
+| SSOID4VP03007 | DCQL Query has no credentials defined  | -           | Add credential definitions to the DCQL query.            |
+| SSOID4VP03008 | Credential format mismatch             | -           | Verify credential format matches DCQL query.             |
 | SSOID4VP03009 | Credential count mismatch              | -           | Ensure VP Token contains expected number of credentials. |
+| SSOID4VP03010 | Credential meta condition not satisfied| -           | Verify credential meta matches DCQL query.               |
 
 <br>
 

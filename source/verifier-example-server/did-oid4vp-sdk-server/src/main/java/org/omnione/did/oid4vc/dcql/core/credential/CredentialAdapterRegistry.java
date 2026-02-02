@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
+import org.omnione.did.oid4vc.dcql.core.credential.impl.OpenDIDVCCredentialAdapter;
 import org.omnione.did.oid4vc.dcql.core.credential.impl.SDJWTCredentialAdapter;
 
 /**
@@ -39,6 +40,7 @@ public class CredentialAdapterRegistry {
     private CredentialAdapterRegistry() {
         // Register default adapters
         registerAdapter(new SDJWTCredentialAdapter());
+        registerAdapter(new OpenDIDVCCredentialAdapter());
         log.info("CredentialAdapterRegistry initialized with {} adapters", adapters.size());
     }
 
@@ -90,7 +92,10 @@ public class CredentialAdapterRegistry {
             return findAdapter("dc+sd-jwt");
         }
 
-        // TODO: opendid_vc detection
+        // OpenDID VC detection: JSON-LD with @context and VerifiablePresentation type
+        if (rawCredential.contains("@context") && rawCredential.contains("VerifiablePresentation")) {
+            return findAdapter("opendid_vc");
+        }
 
         // Add more detection logic for other formats as needed
 
