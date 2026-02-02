@@ -227,9 +227,9 @@ public class SDJWTCredentialAdapter implements CredentialAdapter {
     private String determineFormat(Map<String, Object> payload) {
         // If vct is present, it's likely a VC SD-JWT
         if (payload.containsKey("vct")) {
-            return "vc+sd-jwt";
+            return "dc+sd-jwt";
         }
-        return "dc+sd-jwt";
+        return "vc+sd-jwt";
     }
 
     private boolean checkVctValues(ParsedCredential credential, List<String> requiredVcts) {

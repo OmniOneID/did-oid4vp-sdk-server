@@ -87,14 +87,10 @@ public class CredentialAdapterRegistry {
 
         // SD-JWT detection: contains '~' separator
         if (rawCredential.contains("~")) {
-            return findAdapter("vc+sd-jwt");
+            return findAdapter("dc+sd-jwt");
         }
 
-        // JWT detection: three base64url parts separated by '.'
-        String[] parts = rawCredential.split("\\.");
-        if (parts.length == 3) {
-            return findAdapter("jwt_vc_json");
-        }
+        // TODO: opendid_vc detection
 
         // Add more detection logic for other formats as needed
 

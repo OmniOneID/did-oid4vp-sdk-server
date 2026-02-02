@@ -31,7 +31,7 @@ import lombok.Getter;
 public class ParsedCredential {
 
     /**
-     * The credential format identifier (e.g., "vc+sd-jwt", "mso_mdoc", "jwt_vc_json")
+     * The credential format identifier (e.g., "dc+sd-jwt", "mso_mdoc", "jwt_vc_json")
      */
     private final String format;
 

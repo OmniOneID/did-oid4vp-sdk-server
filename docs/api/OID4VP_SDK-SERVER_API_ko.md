@@ -123,7 +123,7 @@ ServiceResult<Map<String, Object>> initiateVerification(
 private InitiationService initiationService;
 
 // DCQL 쿼리로 초기화
-String dcqlQuery = "{\"credentials\":[{\"id\":\"my_credential\",\"format\":\"vc+sd-jwt\"}]}";
+String dcqlQuery = "{\"credentials\":[{\"id\":\"my_credential\",\"format\":\"dc+sd-jwt\"}]}";
 ServiceResult<Map<String, Object>> result = initiationService.initiateVerification(
     dcqlQuery,
     null,
@@ -494,7 +494,7 @@ static ParsedCredential parseCredential(String rawCredential, String format) thr
 ### Function Usage
 ```java
 String sdJwtCredential = "eyJ...~eyJ...~...";
-ParsedCredential parsed = DCQLCredentialMatcher.parseCredential(sdJwtCredential, "vc+sd-jwt");
+ParsedCredential parsed = DCQLCredentialMatcher.parseCredential(sdJwtCredential, "dc+sd-jwt");
 
 Map<String, Object> claims = parsed.getAllClaims();
 String vct = (String) parsed.getMetadataValue("vct");

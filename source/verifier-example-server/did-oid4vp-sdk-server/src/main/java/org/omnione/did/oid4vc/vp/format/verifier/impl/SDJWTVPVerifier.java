@@ -73,7 +73,7 @@ public class SDJWTVPVerifier implements VPTokenVerifier {
           StandardCharsets.UTF_8);
 
       // Check if header contains "sd-jwt" type indicator
-      // typ: "vc+sd-jwt" or "sd-jwt" or contains "_sd_alg"
+      // typ: "dc+sd-jwt" or "sd-jwt" or contains "_sd_alg"
       return headerJson.contains("dc+sd-jwt")
           || headerJson.contains("vc+sd-jwt")
           || headerJson.contains("\"sd-jwt\"")  // generic

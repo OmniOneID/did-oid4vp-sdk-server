@@ -30,7 +30,7 @@ public interface CredentialAdapter {
     /**
      * Returns the set of credential formats supported by this adapter.
      *
-     * @return set of supported format identifiers (e.g., "vc+sd-jwt", "mso_mdoc")
+     * @return set of supported format identifiers (e.g., "dc+sd-jwt", "mso_mdoc")
      */
     Set<String> getSupportedFormats();
 
