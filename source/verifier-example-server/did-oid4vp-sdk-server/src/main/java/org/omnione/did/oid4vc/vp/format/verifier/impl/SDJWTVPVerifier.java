@@ -38,8 +38,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 public class SDJWTVPVerifier implements VPTokenVerifier {
-  public static final String FORMAT_TYPE_DC = "dc+sd-jwt";
-  public static final String FORMAT_TYPE_VC = "vc+sd-jwt";
+  public static final String FORMAT_TYPE = "dc+sd-jwt";
 
   static {
     Security.addProvider(new BouncyCastleProvider());
@@ -75,14 +74,19 @@ public class SDJWTVPVerifier implements VPTokenVerifier {
 
       // Check if header contains "sd-jwt" type indicator
       // typ: "vc+sd-jwt" or "sd-jwt" or contains "_sd_alg"
-      return headerJson.contains(FORMAT_TYPE_VC)
-          || headerJson.contains(FORMAT_TYPE_DC)
+      return headerJson.contains("dc+sd-jwt")
+          || headerJson.contains("vc+sd-jwt")
           || headerJson.contains("\"sd-jwt\"")  // generic
           || headerJson.contains("_sd_alg");
     } catch (IllegalArgumentException e) {
       log.debug("Failed to parse JWT header: {}", e.getMessage());
       return false;
     }
+  }
+
+  @Override
+  public String getFormat() {
+    return FORMAT_TYPE;
   }
 
   @Override

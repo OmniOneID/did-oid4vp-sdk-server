@@ -110,6 +110,8 @@ public class OID4VPException extends Exception {
 | SSOID4VP03005 | Insufficient public keys provided      | -           | Provide all required issuer/holder public keys.      |
 | SSOID4VP03006 | DCQL ID not found in query             | -           | Ensure VP Token contains credentials matching DCQL.  |
 | SSOID4VP03007 | DCQL Query has no credentials defined  | -           | Add credential definitions to the DCQL query.        |
+| SSOID4VP03008 | Credential format mismatch             | -           | Verify credential format matches DCQL query.         |
+| SSOID4VP03009 | Credential count mismatch              | -           | Ensure VP Token contains expected number of credentials. |
 
 <br>
 

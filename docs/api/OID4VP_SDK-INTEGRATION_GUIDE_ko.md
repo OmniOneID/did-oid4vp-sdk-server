@@ -269,7 +269,6 @@ oid4vp:
 **oid4vp-config.json 예시**:
 ```json
 {
-  "verifierDid": "did:omn:verifier",
   "baseUrl": "http://localhost:8080",
   "clientName": "OID4VP Verifier",
   "invocationScheme": "openid4vp://",
@@ -296,7 +295,6 @@ oid4vp:
     }
   },
   "crypto": {
-    "verifierKeyId": "assert",
     "vpTokenEncryptionKey": "opAOdwHlm+TS4nFPAAVWKYxeRT0yrjfbScPf50tYp6I="
   }
 }
@@ -984,16 +982,23 @@ public class OID4VPController {
             @RequestParam(required = false) String wallet_metadata) {
         
         try {
-            // CompactSigner 구현 (Wallet SDK 연동)
+          // Verifier DID Document 기반 verification method 구성
+          // 실제 운영 환경에서는 DID Document에서 동적으로 조회
+            String signKeyId = "assert";
+            String verificationMethod = "did:omn:verifier" + "?versionId=" + "1" + "#" + signKeyId;
+          // 예시: "did:omn:verifier?versionId=1#assert"
+          // 실제 구현: verifierDidDoc.getId() + "?versionId=" + verifierDidDoc.getVersionId() + "#" + signKeyId
+
+          // CompactSigner 구현 (Wallet SDK 연동)
             CompactSigner signer = (keyId, hash) -> {
                 // Wallet SDK를 통한 서명 생성
                 return signWithWallet(keyId, hash);
             };
 
-            String publicKeyMultibase = getPublicKeyFromWallet("assert");
+            String publicKeyMultibase = getPublicKeyFromWallet(signKeyId);
 
             ServiceResult<String> result = authorizationService.getAuthorizationRequest(
-                    request_id, signer, publicKeyMultibase);
+                    request_id, signer, verificationMethod, publicKeyMultibase);
             return toStringResponse(result);
             
         } catch (Exception e) {

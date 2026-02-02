@@ -59,11 +59,12 @@ public class AuthorizationService {
    *
    * @param requestId the request identifier
    * @param compactSigner the compact signer (optional)
+   * @param verificationMethod verificationMethod
    * @param publicKeyMultibase the verifier's public key in multibase format for JWK header
    * @return ServiceResult containing JWS string or error information
    */
   public ServiceResult<String> getAuthorizationRequest(
-      String requestId, CompactSigner compactSigner, String publicKeyMultibase) {
+      String requestId, CompactSigner compactSigner, String verificationMethod, String publicKeyMultibase) {
 
     log.info("Retrieving authorization request (JWS) for request_id: {}", requestId);
 
@@ -90,7 +91,7 @@ public class AuthorizationService {
       }
 
       Map<String, Object> authRequest = buildAuthorizationRequest(session);
-      String jws = createSignedAuthorizationRequest(authRequest, compactSigner, publicKeyMultibase);
+      String jws = createSignedAuthorizationRequest(authRequest, compactSigner, verificationMethod, publicKeyMultibase);
 
       session.setRequestUriFetchedAt(System.currentTimeMillis());
       session.setStatus(OID4VPHelperService.SESSION_STATUS_REQUEST_FETCHED);
@@ -114,11 +115,12 @@ public class AuthorizationService {
    *
    * @param requestId the request identifier
    * @param privateKey the private key for signing
+   * @param verificationMethod verificationMethod
    * @param publicKeyMultibase the verifier's public key in multibase format for JWK header
    * @return ServiceResult containing JWS string or error information
    */
   public ServiceResult<String> getAuthorizationRequest(
-      String requestId, PrivateKey privateKey, String publicKeyMultibase) {
+      String requestId, PrivateKey privateKey, String verificationMethod, String publicKeyMultibase) {
 
     log.info("Retrieving authorization request (JWS) for request_id: {} using PrivateKey", requestId);
 
@@ -145,7 +147,7 @@ public class AuthorizationService {
       }
 
       Map<String, Object> authRequest = buildAuthorizationRequest(session);
-      String jws = createSignedAuthorizationRequest(authRequest, privateKey, publicKeyMultibase);
+      String jws = createSignedAuthorizationRequest(authRequest, privateKey, verificationMethod, publicKeyMultibase);
 
       session.setRequestUriFetchedAt(System.currentTimeMillis());
       session.setStatus(OID4VPHelperService.SESSION_STATUS_REQUEST_FETCHED);
@@ -259,11 +261,10 @@ public class AuthorizationService {
   /**
    * Creates a signed Authorization Request Object (JWS) as per RFC9101
    */
-  private String createSignedAuthorizationRequest(Map<String, Object> authRequest, CompactSigner compactSigner, String publicKeyMultibase)
+  private String createSignedAuthorizationRequest(Map<String, Object> authRequest, CompactSigner compactSigner, String verificationMethod, String publicKeyMultibase)
       throws OID4VPException {
     try {
       OID4VPConfig config = configService.getOID4VPConfig();
-      String verifierKeyId = config.getCrypto().getVerifierKeyId();
 
       if (compactSigner == null) {
         throw new OID4VPException(OID4VPErrorCode.ERR_CODE_AUTH_SIGNER_REQUIRED);
@@ -273,18 +274,20 @@ public class AuthorizationService {
       Map<String, Object> payload = new LinkedHashMap<>(authRequest);
       payload.put("iat", System.currentTimeMillis() / 1000);
 
+      String keyId = verificationMethod.split("#")[1];
+
       // Build JWK from multibase public key
-      Map<String, Object> jwk = JwkUtils.buildJwkFromMultibase(publicKeyMultibase, verifierKeyId);
+      Map<String, Object> jwk = JwkUtils.buildJwkFromMultibase(publicKeyMultibase, keyId);
 
       // Create JWS Header with typ parameter as required by RFC9101
       Map<String, Object> header = new LinkedHashMap<>();
       header.put("alg", "ES256");
       header.put("typ", "oauth-authz-req+jwt");
-      header.put("kid", verifierKeyId);
+      header.put("kid", verificationMethod);
       header.put("jwk", jwk);
 
       SignedJWT signedJWT = new SignedJWT(header, payload);
-      signedJWT.sign(new ECDSASigner(compactSigner, verifierKeyId));
+      signedJWT.sign(new ECDSASigner(compactSigner, keyId));
 
       log.debug("Created signed authorization request (JWS)");
       return signedJWT.serialize();
@@ -301,28 +304,29 @@ public class AuthorizationService {
   /**
    * Creates a signed Authorization Request Object (JWS) as per RFC9101 using PrivateKey
    */
-  private String createSignedAuthorizationRequest(Map<String, Object> authRequest, PrivateKey privateKey, String publicKeyMultibase)
+  private String createSignedAuthorizationRequest(Map<String, Object> authRequest, PrivateKey privateKey, String verificationMethod, String publicKeyMultibase)
       throws OID4VPException {
     try {
       OID4VPConfig config = configService.getOID4VPConfig();
-      String verifierKeyId = config.getCrypto().getVerifierKeyId();
 
       if (privateKey == null) {
         throw new OID4VPException(OID4VPErrorCode.ERR_CODE_AUTH_SIGNER_REQUIRED, "PrivateKey cannot be null");
       }
+
+      String keyId = verificationMethod.split("#")[1];
 
       // Add iat claim
       Map<String, Object> payload = new LinkedHashMap<>(authRequest);
       payload.put("iat", System.currentTimeMillis() / 1000);
 
       // Build JWK from multibase public key
-      Map<String, Object> jwk = JwkUtils.buildJwkFromMultibase(publicKeyMultibase, verifierKeyId);
+      Map<String, Object> jwk = JwkUtils.buildJwkFromMultibase(publicKeyMultibase, keyId);
 
       // Create JWS Header with typ parameter as required by RFC9101
       Map<String, Object> header = new LinkedHashMap<>();
       header.put("alg", "ES256");
       header.put("typ", "oauth-authz-req+jwt");
-      header.put("kid", verifierKeyId);
+      header.put("kid", verificationMethod);
       header.put("jwk", jwk);
 
       SignedJWT signedJWT = new SignedJWT(header, payload);

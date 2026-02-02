@@ -43,6 +43,11 @@ public interface VPTokenVerifier {
   boolean supports(String credential);
 
   /**
+   * Return format type
+   */
+  String getFormat();
+
+  /**
    * Extracts the issuer identifier from the credential.
    * Implementation varies by credential format.
    * 

@@ -72,18 +72,6 @@ public class OID4VPConfig {
 
     @Data
     public static class Crypto {
-        @JsonProperty("issuerPrivateKey")
-        private String issuerPrivateKey;
-
-        @JsonProperty("holderPrivateKey")
-        private String holderPrivateKey;
-
-        @JsonProperty("holderPublicKey")
-        private String holderPublicKey;
-
-        @JsonProperty("verifierKeyId")
-        private String verifierKeyId;
-
         @JsonProperty("vpTokenEncryptionKey")
         private String vpTokenEncryptionKey;
     }

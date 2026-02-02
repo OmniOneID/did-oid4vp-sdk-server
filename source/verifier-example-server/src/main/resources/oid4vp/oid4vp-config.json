@@ -1,5 +1,4 @@
 {
-  "verifierDid": "did:omn:verifier",
   "baseUrl": "http://10.48.17.127:8088",
   "clientName": "OID4VP Verifier",
   "invocationScheme": "openid4vp://",
@@ -30,7 +29,6 @@
     }
   },
   "crypto": {
-    "verifierKeyId": "assert",
     "vpTokenEncryptionKey": "opAOdwHlm+TS4nFPAAVWKYxeRT0yrjfbScPf50tYp6I="
   }
 }

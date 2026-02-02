@@ -462,11 +462,17 @@ public class OID4VPHelperService {
       // Parse DCQL Query for protocol-level validation
       DCQLQuery dcqlQuery = parseDcqlQuery(session.getDcqlQuery());
 
+      List<DCQLQuery.CredentialQuery> dcqlCredentials =
+          (dcqlQuery != null && dcqlQuery.getCredentials() != null)
+              ? dcqlQuery.getCredentials()
+              : List.of();
+
       int keyIndex = 0;
+      int dcqlIndex = 0;
 
       // Iterate through each credential type
       for (String credentialType : vpTokenMap.keySet()) {
-        
+
         // Protocol-level validation: Validate DCQL credential ID
         validateDcqlCredentialId(dcqlQuery, credentialType);
         
@@ -474,7 +480,32 @@ public class OID4VPHelperService {
 
         for (Object credentialObj : credentials) {
           String credential = convertToString(credentialObj);
-          
+
+          // Find appropriate verifier
+          VPTokenVerifier verifier = findVerifier(credential);
+          if (verifier == null) {
+            throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_NO_VERIFIER_FOUND);
+          }
+
+          // Check format
+          if (dcqlIndex < dcqlCredentials.size()) {
+            DCQLQuery.CredentialQuery expectedCredential = dcqlCredentials.get(dcqlIndex);
+
+            if (!credentialType.equals(expectedCredential.getId())) {
+              throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_DCQL_ID_MISMATCH,
+                  "Position " + dcqlIndex + " - Expected ID: " + expectedCredential.getId() +
+                      ", Actual: " + credentialType);
+            }
+
+            if (!verifier.getFormat().equals(expectedCredential.getFormat())) {
+              throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_FORMAT_MISMATCH,
+                  "Position " + dcqlIndex + " - Expected format: " + expectedCredential.getFormat() +
+                      ", Actual: " + verifier.getFormat());
+            }
+          }
+
+          dcqlIndex++;
+
           // Validate key index
           if (issuerPublicKeys == null || keyIndex >= issuerPublicKeys.size()) {
             throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_INSUFFICIENT_KEYS,
@@ -491,12 +522,6 @@ public class OID4VPHelperService {
           
           keyIndex++;
 
-          // Find appropriate verifier
-          VPTokenVerifier verifier = findVerifier(credential);
-          if (verifier == null) {
-            throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_NO_VERIFIER_FOUND);
-          }
-
           // Create verification config for format-level verification only
           VerificationConfig verificationConfig = VerificationConfig.builder()
               .issuerPublicKey(issuerPublicKey)
@@ -509,8 +534,8 @@ public class OID4VPHelperService {
           log.info("verificationConfig.getHolderPublicKey: {}", verificationConfig.getHolderPublicKey());
 
           // Verify VP Token using the found verifier (format-level)
-          String extractedClientId = verifier.extractBoundClientId(credential);
-          String extractedNonce = verifier.extractBoundNonce(credential);
+          //String extractedClientId = verifier.extractBoundClientId(credential);
+          //String extractedNonce = verifier.extractBoundNonce(credential);
 
           // 1. Presentation Binding Validation (clientId/nonce O)
           boolean bindingValid = verifier.validatePresentationBinding(credential, config.buildClientId(), session.getNonce());
@@ -535,6 +560,11 @@ public class OID4VPHelperService {
           //log.info("Verified credential for type: {} using key index: {}",
           //    credentialType, keyIndex - 1);
         }
+      }
+
+      if (dcqlIndex != dcqlCredentials.size()) {
+        throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_CREDENTIAL_COUNT_MISMATCH,
+            "Expected " + dcqlCredentials.size() + " credentials, but got " + dcqlIndex);
       }
 
       log.info("VP Token verification completed successfully");

@@ -29,7 +29,6 @@
     <insert tableName="oid4vp">
       <column name="type" value="OID4VP"/>
       <column name="config"><![CDATA[{
-  "verifierDid": "did:omn:verifier",
   "baseUrl": "http://192.168.3.130:8088",
   "clientName": "OID4VP Verifier",
   "invocationScheme": "openid4vp://",
@@ -60,7 +59,6 @@
     }
   },
   "crypto": {
-    "verifierKeyId": "assert",
     "vpTokenEncryptionKey": "opAOdwHlm+TS4nFPAAVWKYxeRT0yrjfbScPf50tYp6I="
   }
 }]]></column>

@@ -43,6 +43,8 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 public class OpenDIDVPVerifier implements VPTokenVerifier {
+  public static final String FORMAT_TYPE = "opendid_vc";
+
   static {
     Security.addProvider(new BouncyCastleProvider());
   }
@@ -99,6 +101,11 @@ public class OpenDIDVPVerifier implements VPTokenVerifier {
       log.debug("Failed to parse credential for support check: {}", e.getMessage());
       return false;
     }
+  }
+
+  @Override
+  public String getFormat() {
+    return FORMAT_TYPE;
   }
 
   /**

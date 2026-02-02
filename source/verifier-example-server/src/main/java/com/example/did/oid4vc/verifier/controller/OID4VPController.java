@@ -95,6 +95,11 @@ public class OID4VPController {
       @RequestParam(required = false) String wallet_metadata) {
     log.debug("wallet_metadata: {}", wallet_metadata);
 
+    // Verifier DID Doc, Application Layer
+    String signKeyId = "assert";
+    //String verificationMethod = verifierDidDoc.getId() + "?versionId=" + verifierDidDoc.getVersionId() + "#" + signKeyId;
+    String verificationMethod = "did:omn:verifier" + "?versionId=" + "1" + "#" + signKeyId;
+
     // Add server wallet integration
     WalletManagerInterface walletManager = null;
     try {
@@ -122,13 +127,13 @@ public class OID4VPController {
     // Get public key from wallet for JWK header
     String publicKeyMultibase = null;
     try {
-      publicKeyMultibase = walletManager.getPublicKey("assert");
+      publicKeyMultibase = walletManager.getPublicKey(signKeyId);
     } catch (WalletException e) {
       log.error("Failed to get public key from wallet", e);
       return ResponseEntity.internalServerError().body(e.getMessage());
     }
 
-    ServiceResult<String> result = authorizationService.getAuthorizationRequest(request_id, signer, publicKeyMultibase);
+    ServiceResult<String> result = authorizationService.getAuthorizationRequest(request_id, signer, verificationMethod, publicKeyMultibase);
     return toStringResponse(result);
   }
 

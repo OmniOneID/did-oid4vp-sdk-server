@@ -269,7 +269,6 @@ oid4vp:
 **oid4vp-config.json example**:
 ```json
 {
-  "verifierDid": "did:omn:verifier",
   "baseUrl": "http://localhost:8080",
   "clientName": "OID4VP Verifier",
   "invocationScheme": "openid4vp://",
@@ -296,7 +295,6 @@ oid4vp:
     }
   },
   "crypto": {
-    "verifierKeyId": "assert",
     "vpTokenEncryptionKey": "opAOdwHlm+TS4nFPAAVWKYxeRT0yrjfbScPf50tYp6I="
   }
 }
@@ -984,16 +982,23 @@ public class OID4VPController {
             @RequestParam(required = false) String wallet_metadata) {
         
         try {
+          // Construct verification method based on Verifier DID Document
+          // In production environment, retrieve dynamically from DID Document
+            String signKeyId = "assert";
+            String verificationMethod = "did:omn:verifier" + "?versionId=" + "1" + "#" + signKeyId;
+          // Example: "did:omn:verifier?versionId=1#assert"
+          // Production implementation: verifierDidDoc.getId() + "?versionId=" + verifierDidDoc.getVersionId() + "#" + signKeyId
+          
             // CompactSigner implementation (Wallet SDK integration)
             CompactSigner signer = (keyId, hash) -> {
                 // Generate signature via Wallet SDK
                 return signWithWallet(keyId, hash);
             };
 
-            String publicKeyMultibase = getPublicKeyFromWallet("assert");
+            String publicKeyMultibase = getPublicKeyFromWallet(signKeyId);
 
             ServiceResult<String> result = authorizationService.getAuthorizationRequest(
-                    request_id, signer, publicKeyMultibase);
+                    request_id, signer, verificationMethod, publicKeyMultibase);
             return toStringResponse(result);
             
         } catch (Exception e) {

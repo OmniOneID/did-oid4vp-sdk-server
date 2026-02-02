@@ -860,7 +860,6 @@ public class OID4VPConfig {
 
     @Data
     public static class Crypto {
-        private String verifierKeyId;
         private String vpTokenEncryptionKey;
     }
 }
