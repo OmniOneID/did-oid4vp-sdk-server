@@ -74,6 +74,6 @@ This document provides a detailed overview of the licenses associated with the t
 > - **Location**: `libs/opendid-vc-sdk-1.0.0.jar`
 > - **License**: Apache License, Version 2.0 - [https://www.apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0)
 
-**16** **Name:** `sd-jwt-sdk` **Version:** `1.0.0`
-> - **Location**: `libs/sd-jwt-sdk-1.0.0.jar`
+**16** **Name:** `sd-jwt-vc-sdk` **Version:** `1.0.0`
+> - **Location**: `libs/sd-jwt-vc-sdk-1.0.0.jar`
 > - **License**: Apache License, Version 2.0 - [https://www.apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0)
