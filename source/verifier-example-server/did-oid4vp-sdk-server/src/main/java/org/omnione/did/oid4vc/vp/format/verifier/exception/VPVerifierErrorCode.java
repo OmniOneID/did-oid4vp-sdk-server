@@ -31,6 +31,7 @@ public enum VPVerifierErrorCode implements VPVerifierErrorCodeInterface {
     ERR_CODE_VP_INVALID_CREDENTIAL(ERR_CODE_VP_BASE, "002", "Invalid credential format"),
     ERR_CODE_VP_NO_VERIFIER_FOUND(ERR_CODE_VP_BASE, "003", "No suitable verifier found"),
     ERR_CODE_VP_VERIFICATION_FAILED(ERR_CODE_VP_BASE, "004", "VP verification failed"),
+    ERR_CODE_X5C_VALIDATION_NOT_SUPPORTED(ERR_CODE_VP_BASE, "005", "X.509 certificate chain validation is not supported for this format"),
 
     // Crypto/Key (02)
     ERR_CODE_CRYPTO_BASE(ERR_CODE_VP_VERIFIER_BASE, "02", ""),

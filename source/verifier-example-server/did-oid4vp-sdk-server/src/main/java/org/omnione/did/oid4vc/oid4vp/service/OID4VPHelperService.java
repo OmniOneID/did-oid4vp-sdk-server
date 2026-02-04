@@ -31,6 +31,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.security.cert.X509Certificate;
 import java.util.Base64;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -373,6 +374,25 @@ public class OID4VPHelperService {
       List<String> issuerPublicKeys,
       List<String> holderPublicKeys,
       String state) {
+    return handleVPToken(vpTokenMap, issuerPublicKeys, holderPublicKeys, null, state);
+  }
+
+  /**
+   * Handles VP Token verification with X.509 certificate chain support.
+   *
+   * @param vpTokenMap the parsed VP Token Map (credential type -> list of credentials)
+   * @param issuerPublicKeys the Base64-encoded issuer public keys in flat order (for kid-based verification)
+   * @param holderPublicKeys the Base64-encoded holder public keys in flat order (can be null)
+   * @param trustedRoots List of trusted root X.509 certificates for x5c-based verification (can be null)
+   * @param state the state parameter
+   * @return ServiceResult containing verification result or error information
+   */
+  public ServiceResult<Map<String, Object>> handleVPToken(
+      Map<String, List<Object>> vpTokenMap,
+      List<String> issuerPublicKeys,
+      List<String> holderPublicKeys,
+      List<X509Certificate> trustedRoots,
+      String state) {
 
     try {
       if (state != null && !validateStateEntropy(state)) {
@@ -408,14 +428,14 @@ public class OID4VPHelperService {
             "This session has already failed", state);
       }
 
-      if (!SESSION_STATUS_CREATED.equals(session.getStatus()) 
+      if (!SESSION_STATUS_CREATED.equals(session.getStatus())
           && !SESSION_STATUS_REQUEST_FETCHED.equals(session.getStatus())) {
         log.warn("Session not ready for VP Token. Current status: {}", session.getStatus());
         return ServiceResult.failure(200, "invalid_session_state",
             "Session is not ready for VP Token submission", state);
       }
 
-      return processVPTokenWithDCQL(vpTokenMap, issuerPublicKeys, holderPublicKeys, session);
+      return processVPTokenWithDCQL(vpTokenMap, issuerPublicKeys, holderPublicKeys, trustedRoots, session);
 
     } catch (RuntimeException e) {
       log.error("Unexpected error processing VP Token", e);
@@ -455,6 +475,25 @@ public class OID4VPHelperService {
       Map<String, List<Object>> vpTokenMap,
       List<String> issuerPublicKeys,
       List<String> holderPublicKeys,
+      VerificationSession session) {
+    return processVPTokenWithDCQL(vpTokenMap, issuerPublicKeys, holderPublicKeys, null, session);
+  }
+
+  /**
+   * Processes VP Token with DCQL verification and X.509 certificate chain support.
+   *
+   * @param vpTokenMap the parsed VP Token Map (credential type -> list of credentials)
+   * @param issuerPublicKeys the Base64-encoded issuer public keys in flat order (for kid-based verification)
+   * @param holderPublicKeys the Base64-encoded holder public keys in flat order (can be null)
+   * @param trustedRoots List of trusted root X.509 certificates for x5c-based verification (can be null)
+   * @param session the verification session
+   * @return ServiceResult containing verification result or error information
+   */
+  public ServiceResult<Map<String, Object>> processVPTokenWithDCQL(
+      Map<String, List<Object>> vpTokenMap,
+      List<String> issuerPublicKeys,
+      List<String> holderPublicKeys,
+      List<X509Certificate> trustedRoots,
       VerificationSession session) {
 
     try {
@@ -528,36 +567,39 @@ public class OID4VPHelperService {
 
           dcqlIndex++;
 
-          // Validate key index
-          if (issuerPublicKeys == null || keyIndex >= issuerPublicKeys.size()) {
-            throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_INSUFFICIENT_KEYS,
-                "Expected at least " + (keyIndex + 1) + " keys, but got " + (issuerPublicKeys == null ? 0 : issuerPublicKeys.size()));
-          }
+          // Extract issuer identifier to determine verification method (kid vs x5c)
+          IdentifierResult issuerIdentifier = verifier.extractIssuerIdentifier(credential);
+          boolean isX5cBased = issuerIdentifier != null
+              && issuerIdentifier.getType() == IdentifierResult.Type.SD_JWT_X5C;
 
-          String issuerPublicKey = issuerPublicKeys.get(keyIndex);
-          
-          // Get holder public key if available
+          log.debug("Issuer identifier type: {}, isX5cBased: {}",
+              issuerIdentifier != null ? issuerIdentifier.getType() : "null", isX5cBased);
+
+          String issuerPublicKey = null;
           String holderPublicKey = null;
-          if (holderPublicKeys != null && keyIndex < holderPublicKeys.size()) {
-            holderPublicKey = holderPublicKeys.get(keyIndex);
+
+          // For kid-based verification, validate and get public keys
+          if (!isX5cBased) {
+            // Validate key index
+            if (issuerPublicKeys == null || keyIndex >= issuerPublicKeys.size()) {
+              throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_INSUFFICIENT_KEYS,
+                  "Expected at least " + (keyIndex + 1) + " keys, but got " + (issuerPublicKeys == null ? 0 : issuerPublicKeys.size()));
+            }
+
+            issuerPublicKey = issuerPublicKeys.get(keyIndex);
+
+            // Get holder public key if available
+            if (holderPublicKeys != null && keyIndex < holderPublicKeys.size()) {
+              holderPublicKey = holderPublicKeys.get(keyIndex);
+            }
+
+            keyIndex++;
+
+            log.info("kid-based verification - issuerPublicKey: {}", issuerPublicKey);
+            log.info("kid-based verification - holderPublicKey: {}", holderPublicKey);
+          } else {
+            log.info("x5c-based verification - using trusted root certificates");
           }
-          
-          keyIndex++;
-
-          // Create verification config for format-level verification only
-          VerificationConfig verificationConfig = VerificationConfig.builder()
-              .issuerPublicKey(issuerPublicKey)
-              .holderPublicKey(holderPublicKey)
-              .clientId(config.buildClientId())
-              .nonce(session.getNonce())
-              .build();
-
-          log.info("verificationConfig.getIssuerPublicKey: {}", verificationConfig.getIssuerPublicKey());
-          log.info("verificationConfig.getHolderPublicKey: {}", verificationConfig.getHolderPublicKey());
-
-          // Verify VP Token using the found verifier (format-level)
-          //String extractedClientId = verifier.extractBoundClientId(credential);
-          //String extractedNonce = verifier.extractBoundNonce(credential);
 
           // 1. Presentation Binding Validation (clientId/nonce O)
           boolean bindingValid = verifier.validatePresentationBinding(credential, config.buildClientId(), session.getNonce());
@@ -566,21 +608,24 @@ public class OID4VPHelperService {
                 "Presentation binding validation failed for type: " + credentialType);
           }
 
-          // 2. Signature Validation (clientId/nonce X)
-          boolean signatureValid = verifier.validateSignature(credential, issuerPublicKey, holderPublicKey);
+          // 2. Signature Validation - branch by identifier type (kid vs x5c)
+          boolean signatureValid;
+          if (isX5cBased) {
+            // X.509 certificate chain based verification
+            if (trustedRoots == null || trustedRoots.isEmpty()) {
+              throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_VERIFICATION_FAILED,
+                  "Trusted root certificates required for x5c-based credential verification");
+            }
+            signatureValid = verifier.validateSignatureWithX5c(credential, trustedRoots);
+          } else {
+            // kid-based verification (existing logic)
+            signatureValid = verifier.validateSignature(credential, issuerPublicKey, holderPublicKey);
+          }
+
           if (!signatureValid) {
             throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_VERIFICATION_FAILED,
                 "Signature verification failed for type: " + credentialType);
           }
-
-          // Integrated Version
-          //boolean verified = verifier.verifyVerifiablePresentation(credential, verificationConfig);
-          //if (!verified) {
-          //  throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_VERIFICATION_FAILED,
-          //      "Credential verification failed for type: " + credentialType);
-          //}
-          //log.info("Verified credential for type: {} using key index: {}",
-          //    credentialType, keyIndex - 1);
         }
       }
 

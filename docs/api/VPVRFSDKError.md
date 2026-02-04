@@ -68,13 +68,14 @@ public class VPVerifierException extends Exception {
 # Error Code
 ## 1. VP Token Processing (01xxx)
 
-| Error Code     | Error Message                          | Description | Action Required                                      |
-|----------------|----------------------------------------|-------------|------------------------------------------------------|
-| SSVPVRF01000   | VP Token cannot be null or empty       | -           | Provide a valid VP Token.                            |
-| SSVPVRF01001   | Failed to parse VP Token               | -           | Check VP Token format and structure.                 |
-| SSVPVRF01002   | Invalid credential format              | -           | Verify the credential format is supported.           |
-| SSVPVRF01003   | No suitable verifier found             | -           | Register a VPTokenVerifier for the credential format.|
-| SSVPVRF01004   | VP verification failed                 | -           | Check credential signatures and public keys.         |
+| Error Code   | Error Message                          | Description | Action Required                                     |
+|--------------|----------------------------------------|-------------|-----------------------------------------------------|
+| SSVPVRF01000 | VP Token cannot be null or empty       | -           | Provide a valid VP Token.                           |
+| SSVPVRF01001 | Failed to parse VP Token               | -           | Check VP Token format and structure.                |
+| SSVPVRF01002 | Invalid credential format              | -           | Verify the credential format is supported.          |
+| SSVPVRF01003 | No suitable verifier found             | -           | Register a VPTokenVerifier for the credential format. |
+| SSVPVRF01004 | VP verification failed                 | -           | Check credential signatures and public keys.        |
+| SSVPVRF01005 | X.509 certificate chain validation is not supported for this formatX.509 certificate chain validation is not supported for this format                 | -           | Verify the credential format is supported.                                  |
 
 <br>
 

@@ -20,6 +20,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.security.PublicKey;
 import java.security.Security;
+import java.security.cert.X509Certificate;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -275,7 +276,7 @@ public class OpenDIDVPVerifier implements VPTokenVerifier {
 
   /**
    * Extracts the bound client ID (domain) from the VP proof.
-   * In W3C VC/VP, the domain field corresponds to the intended audience/verifier.
+   * In Open DID VC/VP, the domain field corresponds to the intended audience/verifier.
    *
    * @param credential the VP credential string (JSON format)
    * @return the domain value from VP proof, or null if not present
@@ -307,7 +308,7 @@ public class OpenDIDVPVerifier implements VPTokenVerifier {
 
   /**
    * Extracts the bound nonce (challenge) from the VP proof.
-   * In W3C VC/VP, the challenge field corresponds to the nonce for replay protection.
+   * In Open DID VC/VP, the challenge field corresponds to the nonce for replay protection.
    *
    * @param credential the VP credential string (JSON format)
    * @return the challenge value from VP proof, or null if not present
@@ -411,5 +412,20 @@ public class OpenDIDVPVerifier implements VPTokenVerifier {
       log.error("Failed to validate OpenDID VP signature", e);
       throw new VPVerifierException(VPVerifierErrorCode.ERR_CODE_VP_VERIFICATION_FAILED, e.getMessage(), e);
     }
+  }
+
+  /**
+   * X.509 certificate chain validation is not supported for OpenDID VP format.
+   * OpenDID VP uses DID-based verification, not X.509 certificate chains.
+   *
+   * @param credential the VP credential string (JSON format)
+   * @param trustedRoots List of trusted root X.509 certificates (not used)
+   * @return never returns normally
+   * @throws VPVerifierException always throws with ERR_CODE_X5C_VALIDATION_NOT_SUPPORTED
+   */
+  @Override
+  public boolean validateSignatureWithX5c(String credential, List<X509Certificate> trustedRoots) throws VPVerifierException {
+    throw new VPVerifierException(VPVerifierErrorCode.ERR_CODE_X5C_VALIDATION_NOT_SUPPORTED,
+        "OpenDID VP format uses DID-based verification, not X.509 certificate chain validation");
   }
 }

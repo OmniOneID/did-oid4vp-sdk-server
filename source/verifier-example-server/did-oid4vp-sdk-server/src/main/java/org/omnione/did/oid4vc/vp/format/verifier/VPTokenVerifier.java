@@ -16,6 +16,8 @@
 
 package org.omnione.did.oid4vc.vp.format.verifier;
 
+import java.security.cert.X509Certificate;
+import java.util.List;
 import java.util.Map;
 import org.omnione.did.oid4vc.vp.format.verifier.exception.VPVerifierException;
 import org.omnione.did.oid4vc.vp.format.verifier.dto.IdentifierResult;
@@ -125,6 +127,25 @@ public interface VPTokenVerifier {
    * @throws VPVerifierException if signature verification fails or credential format is invalid
    */
   boolean validateSignature(String credential, String issuerPublicKey, String holderPublicKey) throws VPVerifierException;
+
+  /**
+   * Validates the cryptographic signatures of the credential using X.509 certificate chain validation.
+   * This method verifies the issuer signature by validating the certificate chain in the x5c header
+   * against the provided trusted root certificates.
+   * <p>
+   * Implementation varies by credential format:
+   * <ul>
+   *   <li>SD-JWT: Verifies Issuer JWT signature using x5c certificate chain and Key Binding JWT signature (if present)</li>
+   *   <li>W3C VC/VP: Not supported - throws VPVerifierException</li>
+   *   <li>mDoc: Not yet implemented</li>
+   * </ul>
+   *
+   * @param credential the credential string
+   * @param trustedRoots List of trusted root X.509 certificates for chain validation
+   * @return true if all signatures are valid
+   * @throws VPVerifierException if signature verification fails, credential format is invalid, or X.509 validation is not supported
+   */
+  boolean validateSignatureWithX5c(String credential, List<X509Certificate> trustedRoots) throws VPVerifierException;
 
   /**
    * Extracts the bound client ID from the credential.

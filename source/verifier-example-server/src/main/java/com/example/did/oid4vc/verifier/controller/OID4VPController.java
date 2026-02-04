@@ -18,9 +18,13 @@ package com.example.did.oid4vc.verifier.controller;
 
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.security.cert.CertificateFactory;
+import java.security.cert.X509Certificate;
 import org.omnione.did.oid4vc.oid4vp.dto.DCQLResult;
 import org.omnione.did.oid4vc.oid4vp.dto.ServiceResult;
 import org.omnione.did.oid4vc.oid4vp.exception.OID4VPException;
@@ -33,12 +37,9 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.omnione.did.oid4vc.dcql.core.DCQLQueryValidator;
@@ -47,7 +48,6 @@ import org.omnione.did.wallet.exception.WalletException;
 import org.omnione.did.wallet.key.WalletManagerFactory;
 import org.omnione.did.wallet.key.WalletManagerInterface;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -59,8 +59,6 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/oid4vp")
 @RequiredArgsConstructor
 public class OID4VPController {
-
-  private static final String ERROR_SERVER_ERROR = "server_error";
 
   private final InitiationService initiationService;
   private final AuthorizationService authorizationService;
@@ -159,6 +157,34 @@ public class OID4VPController {
         List<IdentifierResult> issuerIdentifiers = oid4VPHelperService.extractAllIssuerIdentifiers(vpTokenMap);
         List<IdentifierResult> holderIdentifiers = oid4VPHelperService.extractAllHolderIdentifiers(vpTokenMap);
 
+        // Check if any credential uses x5c-based verification
+        boolean hasX5cCredential = issuerIdentifiers.stream()
+            .anyMatch(id -> id != null && id.getType() == IdentifierResult.Type.SD_JWT_X5C);
+
+        if (hasX5cCredential) {
+          // x5c-based verification: use trusted root certificates
+          log.info("Detected x5c-based credential, using certificate chain validation");
+
+          try {
+            // Load trusted root certificate from resources
+            ClassPathResource certResource = new ClassPathResource("x509_rootca.crt");
+            X509Certificate rootCert = loadCertificateFromInputStream(certResource.getInputStream());
+            List<X509Certificate> trustedRoots = List.of(rootCert);
+
+            // Call handleVPToken with trustedRoots for x5c-based verification
+            ServiceResult<Map<String, Object>> result = oid4VPHelperService.handleVPToken(
+                vpTokenMap, issuerPublicKeys, holderPublicKeys, trustedRoots, state);
+            return toMapResponse(result);
+          } catch (Exception e) {
+            log.error("Failed to load trusted root certificate", e);
+            return ResponseEntity.internalServerError().body(Map.of(
+                "error", "certificate_error",
+                "error_description", "Failed to load trusted root certificate: " + e.getMessage()
+            ));
+          }
+        }
+
+        // kid-based verification: resolve public keys from identifiers
         for (IdentifierResult identifier : issuerIdentifiers) {
           // Extract public key from DID Document
           String publicKey = resolvePublicKeyFromIdentifier(identifier);
@@ -205,6 +231,7 @@ public class OID4VPController {
       }
     }
 
+    // kid-based verification path
     ServiceResult<Map<String, Object>> result = authorizationService.receiveResponse(
         vpTokenMap, issuerPublicKeys, holderPublicKeys, state, error, error_description, request.getMethod());
     return toMapResponse(result);
@@ -286,5 +313,22 @@ public class OID4VPController {
   // ==================== Public Key Resolution Methods ====================
   private String resolvePublicKeyFromIdentifier(IdentifierResult identifier) {
     return "Ay/5wNs8D1oX+FDRYgnJUmZ/Ovnff+/73G8LD53+m1tk";
+  }
+
+  /**
+   * Loads an X.509 certificate from PEM format string.
+   */
+  private X509Certificate loadCertificateFromPEM(String pemString) throws Exception {
+    CertificateFactory factory = CertificateFactory.getInstance("X.509");
+    return (X509Certificate) factory.generateCertificate(
+        new ByteArrayInputStream(pemString.getBytes(StandardCharsets.UTF_8)));
+  }
+
+  /**
+   * Loads an X.509 certificate from InputStream.
+   */
+  private X509Certificate loadCertificateFromInputStream(java.io.InputStream inputStream) throws Exception {
+    CertificateFactory factory = CertificateFactory.getInstance("X.509");
+    return (X509Certificate) factory.generateCertificate(inputStream);
   }
 }

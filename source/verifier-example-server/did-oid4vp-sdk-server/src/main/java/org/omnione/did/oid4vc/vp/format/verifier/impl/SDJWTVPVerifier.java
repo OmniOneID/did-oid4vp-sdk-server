@@ -21,6 +21,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.security.PublicKey;
 import java.security.Security;
+import java.security.cert.X509Certificate;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -188,7 +189,7 @@ public class SDJWTVPVerifier implements VPTokenVerifier {
       if (x5c instanceof List && !((List<?>) x5c).isEmpty()) {
         String firstCert = ((List<?>) x5c).get(0).toString();
         String thumbprint = KeyUtil.calculateX5tS256(firstCert);
-        return new IdentifierResult(IdentifierResult.Type.SD_JWT_X5T_S256, thumbprint);
+        return new IdentifierResult(IdentifierResult.Type.SD_JWT_X5C, thumbprint);
       }
 
       return null;
@@ -256,7 +257,7 @@ public class SDJWTVPVerifier implements VPTokenVerifier {
         if (x5c instanceof List && !((List<?>) x5c).isEmpty()) {
           String firstCert = ((List<?>) x5c).get(0).toString();
           String thumbprint = KeyUtil.calculateX5tS256(firstCert);
-          return new IdentifierResult(IdentifierResult.Type.SD_JWT_X5T_S256, thumbprint);
+          return new IdentifierResult(IdentifierResult.Type.SD_JWT_X5C, thumbprint);
         }
       }
 
@@ -456,6 +457,34 @@ public class SDJWTVPVerifier implements VPTokenVerifier {
       throw new VPVerifierException(VPVerifierErrorCode.ERR_CODE_VP_VERIFICATION_FAILED, e.getMessage(), e);
     } catch (RuntimeException e) {
       log.error("SD-JWT signature validation failed", e);
+      throw new VPVerifierException(VPVerifierErrorCode.ERR_CODE_VP_VERIFICATION_FAILED, e.getMessage(), e);
+    }
+  }
+
+  /**
+   * Validates the signatures of the SD-JWT credential using X.509 certificate chain validation.
+   * This method verifies:
+   * 1. Issuer-signed JWT signature by validating the x5c certificate chain against trusted roots
+   * 2. Key Binding JWT signature (automatically handled by SDK)
+   *
+   * @param credential the SD-JWT credential string
+   * @param trustedRoots List of trusted root X.509 certificates for chain validation
+   * @return true if all signatures are valid
+   * @throws VPVerifierException if signature verification fails
+   */
+  @Override
+  public boolean validateSignatureWithX5c(String credential, List<X509Certificate> trustedRoots) throws VPVerifierException {
+    try {
+      // verifyWithX5c is a static method that validates:
+      // - Issuer JWT signature using x5c certificate chain against trusted roots
+      // - Key Binding JWT signature (automatically handled)
+      SDJWTVerifier.verifyWithX5c(credential, trustedRoots);
+
+      log.debug("SD-JWT X.509 signature validation successful");
+      return true;
+
+    } catch (Exception e) {
+      log.error("SD-JWT X.509 signature validation failed", e);
       throw new VPVerifierException(VPVerifierErrorCode.ERR_CODE_VP_VERIFICATION_FAILED, e.getMessage(), e);
     }
   }

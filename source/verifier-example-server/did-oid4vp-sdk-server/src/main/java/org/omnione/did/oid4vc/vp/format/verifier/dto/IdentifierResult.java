@@ -9,7 +9,7 @@ public class IdentifierResult {
 
   public enum Type {
     SD_JWT_KID,
-    SD_JWT_X5T_S256,
+    SD_JWT_X5C,
     LD_VC_DID,
   }
 
