@@ -56,7 +56,7 @@
       "id": "student_id",
       "format": "opendid_vc",
       "meta": {
-        "credential_schema_id_values": ["http://10.48.17.124:8084/issuer/api/v1/vc/vcschema?name=tec.student_id"]
+        "credential_schema_id_values": ["http://192.168.3.130:8091/issuer/api/v1/vc/vcschema?name=toppan-schema"]
       }
     }
   ]
