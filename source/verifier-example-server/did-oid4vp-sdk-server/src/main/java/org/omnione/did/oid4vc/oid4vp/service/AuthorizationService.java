@@ -252,8 +252,16 @@ public class AuthorizationService {
     authRequest.put("dcql_query", new ObjectMapper().readValue(oid4VPHelperService.compactJsonString(session.getDcqlQuery()),
         Map.class));
 
-
-        addClientMetadata(authRequest);
+    // Use session's merged client metadata if available, otherwise fallback to defaults
+    if (session.getClientMetadata() != null && !session.getClientMetadata().isEmpty()) {
+      Map<String, Object> clientMetadata = objectMapper.readValue(
+          session.getClientMetadata(), Map.class);
+      authRequest.put("client_metadata", clientMetadata);
+      log.debug("Using session's merged client metadata");
+    } else {
+      addClientMetadata(authRequest);
+      log.debug("Using default client metadata (session metadata not available)");
+    }
 
     return authRequest;
   }

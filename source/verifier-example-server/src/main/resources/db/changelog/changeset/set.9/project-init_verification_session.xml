@@ -30,6 +30,9 @@
       <column name="status" type="varchar(32)" defaultValue="CREATED">
         <constraints nullable="false"/>
       </column>
+      <column name="client_metadata" type="text">
+        <constraints nullable="true"/>
+      </column>
       <column name="request_uri_fetched_at" type="bigint">
         <constraints nullable="true"/>
       </column>

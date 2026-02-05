@@ -61,6 +61,9 @@ public class VerificationSessionEntity {
     @Column(name = "status", length = 32, nullable = false)
     private String status = "CREATED";
 
+    @Column(name = "client_metadata", columnDefinition = "TEXT")
+    private String clientMetadata;
+
     @Column(name = "request_uri_fetched_at")
     private Long requestUriFetchedAt;
 

@@ -715,6 +715,7 @@ public class VerificationSession {
     private String responseMode;
     private String requestId;
     private String status;
+    private String clientMetadata;
     private Long requestUriFetchedAt;
     private Long createdAt;
     private Long expiresAt;
@@ -734,6 +735,7 @@ public class VerificationSession {
 | responseMode | String | 응답 모드 | M |
 | requestId | String | 요청 식별자 | M |
 | status | String | 세션 상태 (CREATED, REQUEST_FETCHED, COMPLETED, EXPIRED) | M |
+| clientMetadata | String | 머지된 클라이언트 메타데이터 JSON | O |
 
 <br>
 

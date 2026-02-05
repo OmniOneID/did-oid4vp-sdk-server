@@ -29,6 +29,7 @@ public class VerificationSession {
   private String responseMode;
   private String requestId;
   private String status = "CREATED";
+  private String clientMetadata;
   private Long requestUriFetchedAt;
   private Long createdAt;
   private Long expiresAt;

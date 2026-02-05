@@ -80,11 +80,6 @@ public class InitiationService {
           "Either dcql_query or scope parameter is required");
     }
 
-    if (areBothParamsProvided(dcqlQuery, scope)) {
-      return ServiceResult.badRequest(ERROR_INVALID_REQUEST,
-          "Cannot specify both dcql_query and scope parameters");
-    }
-
     // Process DCQL query
     String parsedDcqlQuery = dcqlQuery;
     String querySource = QUERY_SOURCE_DIRECT;
@@ -134,6 +129,25 @@ public class InitiationService {
     String nonce = UUID.randomUUID().toString();
     String requestId = UUID.randomUUID().toString();
 
+    // Merge client metadata before session creation
+    Map<String, Object> mergedMetadata = null;
+    String mergedClientMetadataJson = null;
+    try {
+      mergedMetadata = objectMapper.convertValue(
+          clientMetadataService.createClientMetadata(),
+          Map.class
+      );
+      if (clientMetadata != null && !clientMetadata.trim().isEmpty()) {
+        Map<String, Object> injectedMetadata = objectMapper.readValue(clientMetadata, Map.class);
+        deepMerge(mergedMetadata, injectedMetadata);
+        log.debug("Merged injected client metadata fields: {}", injectedMetadata.keySet());
+      }
+      mergedClientMetadataJson = objectMapper.writeValueAsString(mergedMetadata);
+    } catch (IllegalArgumentException | JsonProcessingException e) {
+      log.warn("Failed to merge client metadata: {}", e.getMessage());
+      mergedMetadata = new LinkedHashMap<>();
+    }
+
     // Create and store session using repository
     VerificationSession session = new VerificationSession();
     session.setTransactionId(transactionId);
@@ -142,6 +156,7 @@ public class InitiationService {
     session.setDcqlQuery(parsedDcqlQuery);
     session.setResponseMode(responseMode);
     session.setRequestId(requestId);
+    session.setClientMetadata(mergedClientMetadataJson);
     session.setCreatedAt(System.currentTimeMillis());
     sessionRepository.saveByState(state, session);
 
@@ -151,8 +166,8 @@ public class InitiationService {
     if (useRequestUri) {
       buildRequestUriResponse(response, requestId, responseMode, config);
     } else {
-      buildDirectResponse(response, requestId, responseMode, nonce, state, scope,
-          parsedDcqlQuery, clientMetadata, querySource, config);
+      buildDirectResponse(response, requestId, responseMode, nonce, state,
+          parsedDcqlQuery, mergedClientMetadataJson, config);
     }
 
     // Add common response fields
@@ -167,25 +182,9 @@ public class InitiationService {
     response.put("use_request_uri", useRequestUri);
     response.put("client_id", config.buildClientId());
 
-    // Add client metadata (merge injected values with defaults)
-    try {
-      Map<String, Object> mergedMetadata = objectMapper.convertValue(
-          clientMetadataService.createClientMetadata(),
-          Map.class
-      );
-
-      if (clientMetadata != null && !clientMetadata.trim().isEmpty()) {
-        Map<String, Object> injectedMetadata = objectMapper.readValue(clientMetadata, Map.class);
-        deepMerge(mergedMetadata, injectedMetadata);
-        log.debug("Merged injected client metadata fields: {}", injectedMetadata.keySet());
-      }
-
-      response.put("client_metadata", mergedMetadata);
-      log.debug("Added client metadata to response: {}", mergedMetadata);
-    } catch (IllegalArgumentException | JsonProcessingException e) {
-      log.warn("Failed to add client metadata to response: {}", e.getMessage());
-      response.put("client_metadata", new LinkedHashMap<>());
-    }
+    // Add pre-merged client metadata to response
+    response.put("client_metadata", mergedMetadata);
+    log.debug("Added client metadata to response: {}", mergedMetadata);
 
     // Add scope-specific fields
     if (QUERY_SOURCE_SCOPE.equals(querySource)) {
@@ -218,8 +217,8 @@ public class InitiationService {
    * Builds response for by_value method (direct parameters)
    */
   private void buildDirectResponse(Map<String, Object> response, String requestId,
-      String responseMode, String nonce, String state, String scope, String parsedDcqlQuery,
-      String clientMetadata, String querySource, OID4VPConfig config) {
+      String responseMode, String nonce, String state, String parsedDcqlQuery,
+      String mergedClientMetadataJson, OID4VPConfig config) {
 
     StringBuilder authUrl = new StringBuilder();
     authUrl.append(config.getInvocationScheme());
@@ -239,36 +238,15 @@ public class InitiationService {
           .append(oid4VPHelperService.encodeValue(config.getResponseUrl()));
     }
 
-    // Add query (scope or dcql_query)
-    if (QUERY_SOURCE_SCOPE.equals(querySource)) {
-      authUrl.append("&scope=").append(oid4VPHelperService.encodeValue(scope));
-    } else {
-      authUrl.append("&dcql_query=")
-          .append(oid4VPHelperService.encodeValue(
-              oid4VPHelperService.compactJsonString(parsedDcqlQuery)));
-    }
+    // Always use dcql_query (scope is converted to dcql_query before this point)
+    authUrl.append("&dcql_query=")
+        .append(oid4VPHelperService.encodeValue(
+            oid4VPHelperService.compactJsonString(parsedDcqlQuery)));
 
-    // Add client metadata (merge injected values with defaults)
-    String clientMetadataToAdd;
-    try {
-      Map<String, Object> mergedMetadata = objectMapper.convertValue(
-          clientMetadataService.createClientMetadata(),
-          Map.class
-      );
-
-      if (clientMetadata != null && !clientMetadata.trim().isEmpty()) {
-        Map<String, Object> injectedMetadata = objectMapper.readValue(clientMetadata, Map.class);
-        deepMerge(mergedMetadata, injectedMetadata);
-        log.debug("Merged injected client metadata fields: {}", injectedMetadata.keySet());
-      }
-
-      clientMetadataToAdd = objectMapper.writeValueAsString(mergedMetadata);
-    } catch (JsonProcessingException e) {
-      log.warn("Failed to process client metadata: {}", e.getMessage());
-      clientMetadataToAdd = "";
-    }
+    // Add pre-merged client metadata
     authUrl.append("&client_metadata=")
-        .append(oid4VPHelperService.encodeValue(clientMetadataToAdd));
+        .append(oid4VPHelperService.encodeValue(
+            mergedClientMetadataJson != null ? mergedClientMetadataJson : "{}"));
 
     response.put("authorization_request_uri", authUrl.toString());
     response.put("method", METHOD_BY_VALUE);
@@ -280,13 +258,6 @@ public class InitiationService {
    */
   private boolean areBothParamsMissing(String dcqlQuery, String scope) {
     return isEmptyParam(dcqlQuery) && isEmptyParam(scope);
-  }
-
-  /**
-   * Helper method to check if both parameters are provided
-   */
-  private boolean areBothParamsProvided(String dcqlQuery, String scope) {
-    return !isEmptyParam(dcqlQuery) && !isEmptyParam(scope);
   }
 
   /**

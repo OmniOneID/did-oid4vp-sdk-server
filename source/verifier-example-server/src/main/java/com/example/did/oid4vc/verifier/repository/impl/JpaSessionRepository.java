@@ -93,6 +93,7 @@ public class JpaSessionRepository implements SessionRepository {
         .responseMode(dto.getResponseMode())
         .requestId(dto.getRequestId())
         .status(dto.getStatus())
+        .clientMetadata(dto.getClientMetadata())
         .requestUriFetchedAt(dto.getRequestUriFetchedAt())
         .createdAt(dto.getCreatedAt())
         .expiresAt(dto.getExpiresAt())
@@ -109,6 +110,7 @@ public class JpaSessionRepository implements SessionRepository {
     dto.setResponseMode(entity.getResponseMode());
     dto.setRequestId(entity.getRequestId());
     dto.setStatus(entity.getStatus());
+    dto.setClientMetadata(entity.getClientMetadata());
     dto.setRequestUriFetchedAt(entity.getRequestUriFetchedAt());
     dto.setCreatedAt(entity.getCreatedAt());
     dto.setExpiresAt(entity.getExpiresAt());
