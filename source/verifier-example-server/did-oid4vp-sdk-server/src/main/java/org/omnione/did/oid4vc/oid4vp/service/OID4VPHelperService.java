@@ -402,7 +402,7 @@ public class OID4VPHelperService {
       Optional<VerificationSession> sessionOpt = sessionRepository.findByState(state);
       if (sessionOpt.isEmpty()) {
         log.warn("No session found for state: {}", state);
-        return ServiceResult.failure(200, "invalid_session",
+        return ServiceResult.failure(400, "invalid_session",
             "No active verification session found", state != null ? state : "");
       }
 
@@ -411,27 +411,27 @@ public class OID4VPHelperService {
       // TTL Check
       if (isSessionExpired(session)) {
         log.warn("Session expired for state: {}", state);
-        return ServiceResult.failure(200, "session_expired",
+        return ServiceResult.failure(400, "session_expired",
             "This session has expired", state);
       }
 
       // Session Check
       if (SESSION_STATUS_COMPLETED.equals(session.getStatus())) {
         log.warn("Session already completed for state: {}", state);
-        return ServiceResult.failure(200, "session_already_completed",
+        return ServiceResult.failure(400, "session_already_completed",
             "This session has already been successfully processed", state);
       }
 
       if (SESSION_STATUS_FAILED.equals(session.getStatus())) {
         log.warn("Session already failed for state: {}", state);
-        return ServiceResult.failure(200, "session_already_failed",
+        return ServiceResult.failure(400, "session_already_failed",
             "This session has already failed", state);
       }
 
       if (!SESSION_STATUS_CREATED.equals(session.getStatus())
           && !SESSION_STATUS_REQUEST_FETCHED.equals(session.getStatus())) {
         log.warn("Session not ready for VP Token. Current status: {}", session.getStatus());
-        return ServiceResult.failure(200, "invalid_session_state",
+        return ServiceResult.failure(400, "invalid_session_state",
             "Session is not ready for VP Token submission", state);
       }
 
@@ -439,7 +439,7 @@ public class OID4VPHelperService {
 
     } catch (RuntimeException e) {
       log.error("Unexpected error processing VP Token", e);
-      return ServiceResult.failure(200, "processing_error",
+      return ServiceResult.failure(500, "processing_error",
           "Failed to process VP Token: " + e.getMessage(), state != null ? state : "");
     }
   }
@@ -661,7 +661,7 @@ public class OID4VPHelperService {
       sessionRepository.saveByState(session.getState(), session);
       log.info("Session status updated to FAILED for state: {}", session.getState());
 
-      return ServiceResult.failure(200, "vp_processing_error",
+      return ServiceResult.failure(400, "vp_processing_error",
           "Failed to process VP Token: " + e.getMessage(), session.getState());
     } catch (VPVerifierException e) {
       log.error("VP Verifier error processing VP Token", e);
@@ -670,7 +670,7 @@ public class OID4VPHelperService {
       sessionRepository.saveByState(session.getState(), session);
       log.info("Session status updated to FAILED for state: {}", session.getState());
 
-      return ServiceResult.failure(200, "vp_processing_error",
+      return ServiceResult.failure(400, "vp_processing_error",
           "Failed to process VP Token: " + e.getErrorMsg(), session.getState());
     } catch (OID4VPException e) {
       log.error("OID4VP error processing VP Token", e);
@@ -679,7 +679,7 @@ public class OID4VPHelperService {
       sessionRepository.saveByState(session.getState(), session);
       log.info("Session status updated to FAILED for state: {}", session.getState());
 
-      return ServiceResult.failure(200, "vp_processing_error",
+      return ServiceResult.failure(400, "vp_processing_error",
           "Failed to process VP Token: " + e.getMessage(), session.getState());
     } catch (RuntimeException e) {
       log.error("Unexpected error processing VP Token", e);
@@ -688,7 +688,7 @@ public class OID4VPHelperService {
       sessionRepository.saveByState(session.getState(), session);
       log.info("Session status updated to FAILED for state: {}", session.getState());
 
-      return ServiceResult.failure(200, "vp_processing_error",
+      return ServiceResult.failure(500, "vp_processing_error",
           "Failed to process VP Token: " + e.getMessage(), session.getState());
     }
   }

@@ -197,19 +197,19 @@ public class AuthorizationService {
         log.error("Authorization error received: {} - {}", error, errorDescription);
         String escapedDescription = errorDescription != null ?
             escapeHtml(errorDescription) : "No description provided";
-        return ServiceResult.failure(200, error, escapedDescription, state);
+        return ServiceResult.failure(400, error, escapedDescription, state);
       }
 
       if (vpTokenMap != null && !vpTokenMap.isEmpty()) {
         return oid4VPHelperService.handleVPToken(vpTokenMap, issuerPublicKeys, holderPublicKeys, state);
       }
 
-      return ServiceResult.failure(200, ERROR_INVALID_REQUEST, "vp_token is required", state);
+      return ServiceResult.failure(400, ERROR_INVALID_REQUEST, "vp_token is required", state);
 
     } catch (RuntimeException e) {
       log.error("Unexpected error processing response", e);
       String escapedMessage = escapeHtml(e.getMessage());
-      return ServiceResult.failure(200, ERROR_PROCESSING_ERROR,
+      return ServiceResult.failure(500, ERROR_PROCESSING_ERROR,
           "Failed to process request: " + escapedMessage, state);
     }
   }
