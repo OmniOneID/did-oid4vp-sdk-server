@@ -232,7 +232,7 @@ public class AuthorizationService {
   /**
    * Builds authorization request map from session
    */
-  private Map<String, Object> buildAuthorizationRequest(VerificationSession session)
+  public Map<String, Object> buildAuthorizationRequest(VerificationSession session)
       throws JsonProcessingException {
     OID4VPConfig config = configService.getOID4VPConfig();
     Map<String, Object> authRequest = new LinkedHashMap<>();
@@ -269,7 +269,7 @@ public class AuthorizationService {
   /**
    * Creates a signed Authorization Request Object (JWS) as per RFC9101
    */
-  private String createSignedAuthorizationRequest(Map<String, Object> authRequest, CompactSigner compactSigner, String verificationMethod, String publicKeyMultibase)
+  public String createSignedAuthorizationRequest(Map<String, Object> authRequest, CompactSigner compactSigner, String verificationMethod, String publicKeyMultibase)
       throws OID4VPException {
     try {
       OID4VPConfig config = configService.getOID4VPConfig();
@@ -312,7 +312,7 @@ public class AuthorizationService {
   /**
    * Creates a signed Authorization Request Object (JWS) as per RFC9101 using PrivateKey
    */
-  private String createSignedAuthorizationRequest(Map<String, Object> authRequest, PrivateKey privateKey, String verificationMethod, String publicKeyMultibase)
+  public String createSignedAuthorizationRequest(Map<String, Object> authRequest, PrivateKey privateKey, String verificationMethod, String publicKeyMultibase)
       throws OID4VPException {
     try {
       OID4VPConfig config = configService.getOID4VPConfig();
@@ -388,7 +388,7 @@ public class AuthorizationService {
   /**
    * Checks if session has expired and updates status if expired
    */
-  private boolean isSessionExpired(VerificationSession session) {
+  public boolean isSessionExpired(VerificationSession session) {
     OID4VPConfig config = configService.getOID4VPConfig();
     boolean expired = System.currentTimeMillis() - session.getCreatedAt() >
         config.getSession().getSessionTtl();

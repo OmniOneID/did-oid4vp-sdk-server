@@ -69,7 +69,7 @@ public class VerifierConfigService {
     /**
      * Load configuration from database and cache it.
      */
-    private OID4VPConfig loadConfig() {
+    protected OID4VPConfig loadConfig() {
         try {
             OID4VPConfigDto dto = oid4vpRepository.findByType(CONFIG_TYPE_OID4VP)
                     .orElseThrow(() -> new OID4VPException(OID4VPErrorCode.ERR_CODE_CONFIG_NOT_FOUND,

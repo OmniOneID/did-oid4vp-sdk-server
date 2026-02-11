@@ -198,7 +198,7 @@ public class InitiationService {
   /**
    * Builds response for by_reference method (using request_uri)
    */
-  private void buildRequestUriResponse(Map<String, Object> response, String requestId,
+  public void buildRequestUriResponse(Map<String, Object> response, String requestId,
       String responseMode, OID4VPConfig config) {
     StringBuilder authUrl = new StringBuilder();
     authUrl.append(config.getInvocationScheme());
@@ -216,7 +216,7 @@ public class InitiationService {
   /**
    * Builds response for by_value method (direct parameters)
    */
-  private void buildDirectResponse(Map<String, Object> response, String requestId,
+  public void buildDirectResponse(Map<String, Object> response, String requestId,
       String responseMode, String nonce, String state, String parsedDcqlQuery,
       String mergedClientMetadataJson, OID4VPConfig config) {
 
@@ -282,7 +282,7 @@ public class InitiationService {
    * @param source the source map to merge from
    */
   @SuppressWarnings("unchecked")
-  private void deepMerge(Map<String, Object> target, Map<String, Object> source) {
+  public void deepMerge(Map<String, Object> target, Map<String, Object> source) {
     for (Map.Entry<String, Object> entry : source.entrySet()) {
       String key = entry.getKey();
       Object sourceValue = entry.getValue();

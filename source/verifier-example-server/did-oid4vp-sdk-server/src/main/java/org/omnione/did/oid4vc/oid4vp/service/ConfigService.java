@@ -187,7 +187,7 @@ public class ConfigService {
     /**
      * Validate config JSON format (throws exception if invalid)
      */
-    private void validateConfigJson(String configJson) throws OID4VPException {
+    public void validateConfigJson(String configJson) throws OID4VPException {
         try {
             objectMapper.readValue(configJson, OID4VPConfig.class);
         } catch (JsonProcessingException e) {

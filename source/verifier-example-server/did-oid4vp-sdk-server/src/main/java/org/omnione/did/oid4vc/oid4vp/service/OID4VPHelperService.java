@@ -179,7 +179,7 @@ public class OID4VPHelperService {
   /**
    * Finds a suitable verifier for the given credential.
    */
-  private VPTokenVerifier findVerifier(String credential) {
+  public VPTokenVerifier findVerifier(String credential) {
     for (VPTokenVerifier verifier : credentialVerifiers) {
       if (verifier.supports(credential)) {
         return verifier;
@@ -319,7 +319,7 @@ public class OID4VPHelperService {
    * @return the credential as a String
    * @throws OID4VPException if serialization fails
    */
-  private String convertToString(Object credentialObj) throws OID4VPException {
+  public String convertToString(Object credentialObj) throws OID4VPException {
     if (credentialObj instanceof String) {
       return (String) credentialObj;
     }
@@ -447,7 +447,7 @@ public class OID4VPHelperService {
   /**
    * Checks if session has expired and updates status if expired.
    */
-  private boolean isSessionExpired(VerificationSession session) {
+  public boolean isSessionExpired(VerificationSession session) {
     OID4VPConfig config = configService.getOID4VPConfig();
     boolean expired = System.currentTimeMillis() - session.getCreatedAt() >
         config.getSession().getSessionTtl();
@@ -699,7 +699,7 @@ public class OID4VPHelperService {
    * @param dcqlQueryJson the DCQL Query JSON string
    * @return parsed DCQLQuery object, or null if input is null/empty
    */
-  private DCQLQuery parseDcqlQuery(String dcqlQueryJson) throws OID4VPException {
+  public DCQLQuery parseDcqlQuery(String dcqlQueryJson) throws OID4VPException {
     if (dcqlQueryJson == null || dcqlQueryJson.trim().isEmpty()) {
       log.warn("DCQL Query is null or empty, skipping DCQL validation");
       return null;
@@ -720,7 +720,7 @@ public class OID4VPHelperService {
    * @param credentialType the credential type from VP Token response (dcql_id)
    * @throws RuntimeException if validation fails
    */
-  private void validateDcqlCredentialId(DCQLQuery dcqlQuery, String credentialType)
+  public void validateDcqlCredentialId(DCQLQuery dcqlQuery, String credentialType)
       throws OID4VPException {
     if (dcqlQuery == null) {
       log.debug("Skipping DCQL ID validation - no DCQL Query provided");

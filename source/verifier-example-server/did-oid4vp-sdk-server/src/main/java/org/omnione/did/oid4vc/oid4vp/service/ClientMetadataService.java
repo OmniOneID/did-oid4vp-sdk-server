@@ -43,7 +43,7 @@ public class ClientMetadataService {
   /**
    * Gets VP formats supported from configuration
    */
-  private Map<String, Object> getVpFormatsSupported() {
+  public Map<String, Object> getVpFormatsSupported() {
     OID4VPConfig config = configService.getOID4VPConfig();
     Map<String, Object> vpFormats = config.getClientMetadata().getVpFormatsSupported();
 

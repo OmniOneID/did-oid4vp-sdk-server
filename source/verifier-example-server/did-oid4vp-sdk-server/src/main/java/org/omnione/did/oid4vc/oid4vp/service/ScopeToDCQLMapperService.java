@@ -68,7 +68,7 @@ public class ScopeToDCQLMapperService {
   /**
    * Load scope mappings from database and cache them.
    */
-  private void loadFromDatabase() {
+  protected void loadFromDatabase() {
     try {
       List<DCQLScopeMappingDto> dtos = dcqlScopeMappingRepository.findAllEnabled();
       Map<String, DCQLQuery> mappings = new ConcurrentHashMap<>();
@@ -230,7 +230,7 @@ public class ScopeToDCQLMapperService {
     }
   }
 
-  private DCQLQuery mergeDCQLQueries(List<DCQLQuery> queries) throws OID4VPException {
+  public DCQLQuery mergeDCQLQueries(List<DCQLQuery> queries) throws OID4VPException {
     List<DCQLQuery.CredentialQuery> mergedCredentials = new ArrayList<>();
     List<DCQLQuery.CredentialSet> mergedCredentialSets = new ArrayList<>();
 
@@ -275,7 +275,7 @@ public class ScopeToDCQLMapperService {
     return builder.build();
   }
 
-  private void validateUniqueIdentifiers(DCQLQuery query) throws OID4VPException {
+  public void validateUniqueIdentifiers(DCQLQuery query) throws OID4VPException {
     Set<String> credentialIds = new HashSet<>();
     Set<String> claimIds = new HashSet<>();
 
