@@ -3,8 +3,8 @@
   "clientName": "OID4VP Verifier",
   "invocationScheme": "openid4vp://",
   "clientId": {
-    "scheme": "redirect_uri",
-    "value": "http://10.48.17.127:8088/oid4vp/response"
+    "scheme": "decentralized_identifier",
+    "value": "did:omn:verifier"
   },
   "session": {
     "sessionTtl": 300000
