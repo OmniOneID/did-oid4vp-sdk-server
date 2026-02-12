@@ -285,7 +285,7 @@ public class AuthorizationService {
       String keyId = verificationMethod.split("#")[1];
 
       // Build JWK from multibase public key
-      Map<String, Object> jwk = JwkUtils.buildJwkFromMultibase(publicKeyMultibase, keyId);
+      Map<String, Object> jwk = JwkUtils.buildJwkFromMultibase(publicKeyMultibase, verificationMethod);
 
       // Create JWS Header with typ parameter as required by RFC9101
       Map<String, Object> header = new LinkedHashMap<>();
