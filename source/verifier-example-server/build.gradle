@@ -81,8 +81,7 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
     // Local SDK libraries
-    implementation files('libs/did-wallet-sdk-server-2.0.0.jar')
-    implementation files('libs/did-crypto-sdk-server-2.0.0.jar')
+    implementation fileTree(dir: "libs", includes: ["*"])
 }
 
 dependencyManagement {

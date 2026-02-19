@@ -75,6 +75,7 @@ Uses JSON configuration files without a database. Enable by setting the active p
 | `/oid4vp/initiate` | POST | Initiate a verification session |
 | `/oid4vp/request/{request_id}` | GET | Get Authorization Request (JAR) |
 | `/oid4vp/response` | POST/GET | Receive and verify VP Token |
+| `/wallet/public-keys.json` | GET | Retrieve preregistered client_id public keys (EUDI Wallet interop, temporary) |
 
 ## Testing & Configuration
 

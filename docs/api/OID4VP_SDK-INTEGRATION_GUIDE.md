@@ -919,6 +919,7 @@ String publicKeyMultibase = walletManager.getPublicKey("assert");
 | `/oid4vp/initiate` | POST | Start verification session |
 | `/oid4vp/request/{request_id}` | GET | Retrieve Authorization Request (JAR) |
 | `/oid4vp/response` | POST/GET | Receive and verify VP Token |
+| `/wallet/public-keys.json` | GET | Retrieve preregistered client_id public keys — called during JAR-based Authorization Request with EUDI Wallet (temporary for testing) |
 
 ### 7.2 OID4VP Controller
 
