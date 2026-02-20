@@ -10,6 +10,7 @@ The Verifier Example Server showcases a complete implementation of an OID4VP (Op
 ```
 verifier-example-server
 ├── did-oid4vp-sdk-server/          # OID4VP SDK (included as subproject)
+│   └── libs/                       # Bundled SDK dependencies (includes OID4VC Formatter SDK JAR)
 ├── libs/                           # External SDK dependencies
 ├── src/
 │   └── main/
@@ -91,6 +92,7 @@ After running the server, the following endpoints are available for development 
 - [OID4VP SDK Integration Guide](../../docs/api/OID4VP_SDK-INTEGRATION_GUIDE.md)
 - [OID4VP SDK API Reference](../../docs/api/OID4VP_SDK-SERVER_API.md)
 - [OID4VP SDK Error Codes](../../docs/api/OID4VPSDKError.md)
+- [Formatter SDK Error Codes](../../docs/api/FormatterSDKError.md)
 
 ## License
 

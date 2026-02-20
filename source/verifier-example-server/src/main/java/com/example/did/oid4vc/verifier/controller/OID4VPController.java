@@ -32,7 +32,7 @@ import org.omnione.did.oid4vc.oid4vp.service.AuthorizationService;
 import org.omnione.did.oid4vc.oid4vp.service.InitiationService;
 import org.omnione.did.oid4vc.oid4vp.service.OID4VPHelperService;
 import org.omnione.did.oid4vc.oid4vp.util.jar.jws.CompactSigner;
-import org.omnione.did.oid4vc.vp.format.verifier.dto.IdentifierResult;
+import org.omnione.did.oid4vc.formatter.oid4vp.verifier.dto.IdentifierResult;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;

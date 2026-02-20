@@ -311,7 +311,7 @@ ServiceResult<Map<String, Object>> receiveResponse(
 
 ```java
 boolean verifyVerifiablePresentation(String credential, VerificationConfig verificationConfig) 
-    throws VPVerifierException
+    throws FormatterException
 ```
 
 ### Function Usage
@@ -359,7 +359,7 @@ boolean isValid = verifier.verifyVerifiablePresentation(sdJwtCredential, config)
 
 ```java
 boolean validateSignature(String credential, String issuerPublicKey, String holderPublicKey) 
-    throws VPVerifierException
+    throws FormatterException
 ```
 
 <br>
@@ -423,7 +423,7 @@ boolean validatePresentationBinding(String credential, String expectedClientId, 
 ### Function Declaration
 
 ```java
-IdentifierResult extractIssuerIdentifier(String credential) throws VPVerifierException
+IdentifierResult extractIssuerIdentifier(String credential) throws FormatterException
 ```
 
 <br>
@@ -454,7 +454,7 @@ IdentifierResult extractIssuerIdentifier(String credential) throws VPVerifierExc
 ### Function Declaration
 
 ```java
-IdentifierResult extractHolderIdentifier(String credential) throws VPVerifierException
+IdentifierResult extractHolderIdentifier(String credential) throws FormatterException
 ```
 
 <br>

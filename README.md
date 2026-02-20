@@ -11,6 +11,7 @@ This repository consists of two main components:
 | Component | Item | Description |
 |-----------|------|-------------|
 | **OID4VP SDK Server** | [did-oid4vp-sdk-server](source/verifier-example-server/did-oid4vp-sdk-server) | Core SDK library implementing the OID4VP protocol |
+| **OID4VC Formatter SDK** | did-oid4vc-formatter-sdk-server | Format-specific VP verifier and VC generator SDK (JAR) |
 | **Verifier Example Server** | [verifier-example-server](source/verifier-example-server) | Example application server built using the SDK |
 
 > **Note**: `did-oid4vp-sdk-server` is the actual SDK, and `verifier-example-server` is an example application that integrates this SDK. For SDK integration methods, please refer to the example server implementation or the [OID4VP SDK Integration Guide](docs/api/OID4VP_SDK-INTEGRATION_GUIDE.md).
@@ -50,10 +51,12 @@ did-oid4vp-sdk-server
 │       ├── OID4VP_SDK-INTEGRATION_GUIDE.md
 │       ├── OID4VP_SDK-INTEGRATION_GUIDE_ko.md
 │       ├── OID4VPSDKError.md
-│       └── VPVRFSDKError.md
+│       └── FormatterSDKError.md
 └── source
     └── verifier-example-server
         ├── did-oid4vp-sdk-server
+        │   └── libs/
+        │       └── did-oid4vc-formatter-sdk-server-3.0.0.jar
         └── src
 ```
 
@@ -76,6 +79,7 @@ Description of each folder and file:
 | source | SDK and example server source code projects |
 | ┖ verifier-example-server | Verifier example server source code |
 | &nbsp;&nbsp;&nbsp;┖ did-oid4vp-sdk-server | OID4VP SDK server source code |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;┖ libs | Bundled SDK dependencies (includes did-oid4vc-formatter-sdk-server JAR) |
 | &nbsp;&nbsp;&nbsp;┖ src | Example server application source code |
 
 <br/>
@@ -94,8 +98,8 @@ For detailed instructions on OID4VP SDK server integration, please refer to the 
 
 - **OID4VP SDK Errors**: Error codes and troubleshooting guide for the OID4VP SDK.
     - [OID4VP SDK Error Code Reference](docs/api/OID4VPSDKError.md)
-- **VP Verifier Errors**: Error codes and troubleshooting guide for the VP Verifier.
-    - [VP Verifier Error Code Reference](docs/api/VPVRFSDKError.md)
+- **Formatter SDK Errors**: Error codes and troubleshooting guide for the OID4VC Formatter SDK.
+    - [Formatter SDK Error Code Reference](docs/api/FormatterSDKError.md)
 
 ## Change Log
 

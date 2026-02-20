@@ -854,10 +854,10 @@ public class JpaConfiguration {
 
 ### 5.1 VPTokenVerifier Auto-Registration
 
-The SDK automatically registers `VPTokenVerifier` implementations as `@Component`.
+The `did-oid4vc-formatter-sdk-server` (OID4VC Formatter SDK) provides `VPTokenVerifier` implementations as `@Component`.
 **No separate Bean configuration is required.**
 
-VPTokenVerifier implementations provided by the SDK:
+VPTokenVerifier implementations provided by the Formatter SDK:
 
 | Implementation | Supported Formats | Description |
 |----------------|-------------------|-------------|
@@ -866,7 +866,7 @@ VPTokenVerifier implementations provided by the SDK:
 
 ### 5.2 VPTokenVerifier Implementations
 
-VPTokenVerifier implementations provided by the SDK:
+VPTokenVerifier implementations provided by the Formatter SDK (`did-oid4vc-formatter-sdk-server`):
 
 | Implementation | Supported Formats | Description |
 |----------------|-------------------|-------------|
@@ -1138,6 +1138,6 @@ public class KeyGenerator {
 
 ### 9.5 Error Codes
 
-For SDK error codes, please refer to the `OID4VPSDKError.md` and `VPVRFSDKError.md` documents.
+For SDK error codes, please refer to the `OID4VPSDKError.md` (OID4VP SDK errors) and `FormatterSDKError.md` (Formatter SDK errors) documents.
 
 ---

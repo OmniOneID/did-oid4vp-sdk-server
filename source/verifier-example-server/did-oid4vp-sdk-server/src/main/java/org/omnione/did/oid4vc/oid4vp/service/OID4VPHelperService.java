@@ -16,7 +16,7 @@
 
 package org.omnione.did.oid4vc.oid4vp.service;
 
-import org.omnione.did.oid4vc.vp.format.verifier.VPTokenVerifier;
+import org.omnione.did.oid4vc.formatter.oid4vp.verifier.VPTokenVerifier;
 import org.omnione.did.oid4vc.oid4vp.config.OID4VPConfig;
 import org.omnione.did.oid4vc.oid4vp.dto.DCQLResult;
 import org.omnione.did.oid4vc.oid4vp.dto.ServiceResult;
@@ -24,9 +24,9 @@ import org.omnione.did.oid4vc.oid4vp.dto.VerificationSession;
 import org.omnione.did.oid4vc.oid4vp.exception.OID4VPErrorCode;
 import org.omnione.did.oid4vc.oid4vp.exception.OID4VPException;
 import org.omnione.did.oid4vc.oid4vp.repository.SessionRepository;
-import org.omnione.did.oid4vc.vp.format.verifier.dto.IdentifierResult;
-import org.omnione.did.oid4vc.vp.format.verifier.dto.VerificationConfig;
-import org.omnione.did.oid4vc.vp.format.verifier.exception.VPVerifierException;
+import org.omnione.did.oid4vc.formatter.oid4vp.verifier.dto.IdentifierResult;
+import org.omnione.did.oid4vc.formatter.oid4vp.verifier.dto.VerificationConfig;
+import org.omnione.did.oid4vc.formatter.exception.FormatterException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
@@ -208,7 +208,7 @@ public class OID4VPHelperService {
 
     try {
       return verifier.extractIssuerIdentifier(credential);
-    } catch (VPVerifierException e) {
+    } catch (FormatterException e) {
       throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_TOKEN_PARSE_FAILED, e.getErrorMsg(), e);
     }
   }
@@ -233,7 +233,7 @@ public class OID4VPHelperService {
 
     try {
       return verifier.extractHolderIdentifier(credential);
-    } catch (VPVerifierException e) {
+    } catch (FormatterException e) {
       throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_TOKEN_PARSE_FAILED, e.getErrorMsg(), e);
     }
   }
@@ -663,7 +663,7 @@ public class OID4VPHelperService {
 
       return ServiceResult.failure(400, "vp_processing_error",
           "Failed to process VP Token: " + e.getMessage(), session.getState());
-    } catch (VPVerifierException e) {
+    } catch (FormatterException e) {
       log.error("VP Verifier error processing VP Token", e);
 
       session.setStatus(SESSION_STATUS_FAILED);

@@ -11,6 +11,7 @@ OID4VP SDK 서버 Repository에 오신 것을 환영합니다. <br>
 | 구성 요소 | 항목 | 설명 |
 |-----------|------|------|
 | **OID4VP SDK Server** | [did-oid4vp-sdk-server](source/verifier-example-server/did-oid4vp-sdk-server) | OID4VP 프로토콜을 구현한 핵심 SDK 라이브러리 |
+| **OID4VC Formatter SDK** | did-oid4vc-formatter-sdk-server | 포맷별 VP 검증 및 VC 생성 SDK (JAR) |
 | **Verifier Example Server** | [verifier-example-server](source/verifier-example-server) | SDK를 활용한 예제 응용 서버 구현체 |
 
 > **참고**: `did-oid4vp-sdk-server`가 실제 SDK이며, `verifier-example-server`는 이 SDK를 통합하여 구현한 예제 애플리케이션입니다. SDK 통합 방법은 예제 서버의 구현 혹은 [OID4VP SDK 연동 가이드](docs/api/SDK_INTEGRATION_GUIDE_ko.md)를 참고하시기 바랍니다.
@@ -50,11 +51,13 @@ did-oid4vp-sdk-server
 │       ├── OID4VP_SDK-INTEGRATION_GUIDE.md
 │       ├── OID4VP_SDK-INTEGRATION_GUIDE_ko.md
 │       ├── OID4VPSDKError.md
-│       └── VPVRFSDKError.md
+│       └── FormatterSDKError.md
 └── source
-└── verifier-example-server
-├── did-oid4vp-sdk-server
-└── src
+    └── verifier-example-server
+        ├── did-oid4vp-sdk-server
+        │   └── libs/
+        │       └── did-oid4vc-formatter-sdk-server-3.0.0.jar
+        └── src
 ```
 
 <br/>
@@ -76,6 +79,7 @@ did-oid4vp-sdk-server
 | source                          | SDK 및 예제 서버 소스 코드 프로젝트      |
 | ┖ verifier-example-server       | Verifier 예제 서버 소스 코드             |
 | &nbsp;&nbsp;&nbsp;┖ did-oid4vp-sdk-server | OID4VP SDK 서버 소스 코드      |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;┖ libs | 번들 SDK 의존성 (did-oid4vc-formatter-sdk-server JAR 포함) |
 | &nbsp;&nbsp;&nbsp;┖ src         | 예제 서버 애플리케이션 소스 코드         |
 
 <br/>
@@ -94,8 +98,8 @@ OID4VP SDK 서버 연동에 대한 자세한 지침은 아래 가이드를 참�
 
 - **OID4VP SDK 오류**: OID4VP SDK의 오류 코드 및 문제 해결 가이드입니다.
   - [OID4VP SDK 오류 코드 참고 자료](docs/api/OID4VPSDKError.md)
-- **VP Verifier 오류**: VP Verifier의 오류 코드 및 문제 해결 가이드입니다.
-  - [VP Verifier 오류 코드 참고 자료](docs/api/VPVRFSDKError.md)
+- **Formatter SDK 오류**: OID4VC Formatter SDK의 오류 코드 및 문제 해결 가이드입니다.
+  - [Formatter SDK 오류 코드 참고 자료](docs/api/FormatterSDKError.md)
 
 ## Change Log
 

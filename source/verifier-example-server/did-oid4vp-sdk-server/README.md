@@ -15,21 +15,19 @@ The OID4VP SDK Server provides core functionality for:
 ## Project Structure
 ```
 did-oid4vp-sdk-server
-├── libs/                           # Bundled SDK dependencies
+├── libs/                           # Bundled SDK dependencies (includes did-oid4vc-formatter-sdk-server JAR)
 ├── src/
 │   └── main/
 │       ├── java/
 │       │   └── org/omnione/did/oid4vc/
 │       │       ├── dcql/           # DCQL query processing
-│       │       ├── oid4vp/         # Core OID4VP implementation
-│       │       │   ├── config/     # Auto-configuration
-│       │       │   ├── dto/        # Data transfer objects
-│       │       │   ├── exception/  # Error handling
-│       │       │   ├── repository/ # Repository interfaces & in-memory impl
-│       │       │   ├── service/    # Business logic services
-│       │       │   └── util/       # Utilities (crypto, JAR, etc.)
-│       │       └── vp/             # VP token verification
-│       │           └── format/     # Format-specific verifiers
+│       │       └── oid4vp/         # Core OID4VP implementation
+│       │           ├── config/     # Auto-configuration
+│       │           ├── dto/        # Data transfer objects
+│       │           ├── exception/  # Error handling
+│       │           ├── repository/ # Repository interfaces & in-memory impl
+│       │           ├── service/    # Business logic services
+│       │           └── util/       # Utilities (crypto, JAR, etc.)
 │       └── resources/
 │           └── META-INF/           # Spring auto-configuration
 └── build.gradle
@@ -76,7 +74,7 @@ For detailed integration instructions and API references, please refer to the fo
 | [Integration Guide](../../../docs/api/OID4VP_SDK-INTEGRATION_GUIDE.md) | Step-by-step SDK integration guide |
 | [API Reference](../../../docs/api/OID4VP_SDK-SERVER_API.md) | SDK API endpoints and usage |
 | [OID4VP SDK Errors](../../../docs/api/OID4VPSDKError.md) | OID4VP SDK error codes |
-| [VP Verifier Errors](../../../docs/api/VPVRFSDKError.md) | VP Verifier error codes |
+| [Formatter SDK Errors](../../../docs/api/FormatterSDKError.md) | OID4VC Formatter SDK error codes |
 
 ## License
 

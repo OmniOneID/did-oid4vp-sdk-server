@@ -854,10 +854,10 @@ public class JpaConfiguration {
 
 ### 5.1 VPTokenVerifier 자동 등록
 
-SDK는 `VPTokenVerifier` 구현체를 `@Component`로 자동 등록합니다.
+`did-oid4vc-formatter-sdk-server` (OID4VC Formatter SDK)에서 `VPTokenVerifier` 구현체를 `@Component`로 자동 등록합니다.
 **별도의 Bean 설정이 필요하지 않습니다.**
 
-SDK에서 기본 제공하는 VPTokenVerifier 구현체:
+Formatter SDK에서 기본 제공하는 VPTokenVerifier 구현체:
 
 | 구현체 | 지원 포맷 | 설명 |
 |--------|----------|------|
@@ -866,7 +866,7 @@ SDK에서 기본 제공하는 VPTokenVerifier 구현체:
 
 ### 5.2 VPTokenVerifier 구현체
 
-SDK에서 제공하는 VPTokenVerifier 구현체:
+Formatter SDK (`did-oid4vc-formatter-sdk-server`)에서 제공하는 VPTokenVerifier 구현체:
 
 | 구현체 | 지원 포맷 | 설명 |
 |--------|----------|------|
@@ -1138,6 +1138,6 @@ public class KeyGenerator {
 
 ### 9.5 에러 코드
 
-SDK 에러 코드는 `OID4VPSDKError.md`, `VPVRFSDKError.md` 문서를 참조하세요.
+SDK 에러 코드는 `OID4VPSDKError.md` (OID4VP SDK 에러), `FormatterSDKError.md` (Formatter SDK 에러) 문서를 참조하세요.
 
 ---
