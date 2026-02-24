@@ -652,6 +652,23 @@ public class OID4VPHelperService {
       sessionRepository.saveByState(session.getState(), session);
       log.info("Session status updated to COMPLETED for state: {}", session.getState());
 
+      if (RESPONSE_MODE_DIRECT_POST.equals(session.getResponseMode())
+          && session.getClientMetadata() != null) {
+        Map<String, Object> metadata = null;
+        try {
+          metadata = objectMapper.readValue(
+              session.getClientMetadata(), Map.class);
+        } catch (JsonProcessingException e) {
+          throw new RuntimeException(e);
+        }
+        String callbackUrl = (String) metadata.get("callback_url");
+        if (callbackUrl != null) {
+          String separator = callbackUrl.contains("?") ? "&" : "?";
+          return ServiceResult.success(Map.of(
+              "redirect_uri", callbackUrl + separator
+                  + "response_code=" + session.getTransactionId()));
+        }
+      }
       return ServiceResult.success(Map.of());
 
     } catch (IllegalArgumentException e) {

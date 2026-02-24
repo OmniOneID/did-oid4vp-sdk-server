@@ -98,6 +98,34 @@ public class SPController {
     }
 
     /**
+     * Get raw decrypted VP Token for EUDI/SD-JWT by transaction ID.
+     * Returns the raw vpToken without format-specific parsing.
+     *
+     * @param transactionId the transaction ID
+     * @return raw decrypted VP Token with metadata or error response
+     */
+    @GetMapping("/eudi/vp-info/{transactionId}")
+    public ResponseEntity<Map<String, Object>> getEudiVPToken(@PathVariable String transactionId) {
+        try {
+            Map<String, Object> result = spHelperService.getDecryptedVPToken(transactionId);
+            result.put("result", true);
+            return ResponseEntity.ok(result);
+        } catch (IllegalArgumentException e) {
+            log.warn("Invalid request for EUDI VP Token: {}", e.getMessage());
+            return ResponseEntity.badRequest().body(Map.of(
+                    "result", false,
+                    "message", e.getMessage()
+            ));
+        } catch (Exception e) {
+            log.error("Failed to get EUDI VP Token for transactionId: {}", transactionId, e);
+            return ResponseEntity.internalServerError().body(Map.of(
+                    "result", false,
+                    "message", e.getMessage()
+            ));
+        }
+    }
+
+    /**
      * Get session status by transaction ID.
      *
      * @param transactionId the transaction ID

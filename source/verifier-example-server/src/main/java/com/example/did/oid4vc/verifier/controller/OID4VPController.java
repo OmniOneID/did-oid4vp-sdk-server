@@ -166,10 +166,14 @@ public class OID4VPController {
           log.info("Detected x5c-based credential, using certificate chain validation");
 
           try {
-            // Load trusted root certificate from resources
-            ClassPathResource certResource = new ClassPathResource("x509_rootca.crt");
-            X509Certificate rootCert = loadCertificateFromInputStream(certResource.getInputStream());
-            List<X509Certificate> trustedRoots = List.of(rootCert);
+            // test
+            ClassPathResource certResourceTest = new ClassPathResource("x509_rootca.crt");
+            X509Certificate rootCertTest = loadCertificateFromInputStream(certResourceTest.getInputStream());
+
+            // eudi AgeVerificationIssuerCA01
+            ClassPathResource certResourceEudi1 = new ClassPathResource("x509_eudi_age_verification_issuer_ca01_test_rootca.crt");
+            X509Certificate rootCertTestEudi1 = loadCertificateFromInputStream(certResourceEudi1.getInputStream());
+            List<X509Certificate> trustedRoots = List.of(rootCertTest, rootCertTestEudi1);
 
             // Call handleVPToken with trustedRoots for x5c-based verification
             ServiceResult<Map<String, Object>> result = oid4VPHelperService.handleVPToken(
@@ -265,6 +269,11 @@ public class OID4VPController {
   @GetMapping("/test")
   public String test() {
     return "verifier/test";
+  }
+
+  @GetMapping("/test/scope_only")
+  public String test_scope_only() {
+    return "verifier/test-scope-only";
   }
 
   /**
