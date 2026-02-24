@@ -72,5 +72,5 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
     // Local SDK libraries
-    implementation fileTree(dir: "libs", includes: ["*"])
+    api fileTree(dir: "libs", includes: ["*"])
 }
