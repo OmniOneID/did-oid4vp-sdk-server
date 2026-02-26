@@ -64,6 +64,22 @@
       <column name="description" value="Mobile Driver License credential query"/>
       <column name="enabled" valueBoolean="true"/>
     </insert>
+    <insert tableName="dcql_scope_mapping">
+      <column name="scope" value="eudi_pid_test"/>
+      <column name="dcql_query"><![CDATA[{
+  "credentials": [
+    {
+      "id": "query_0",
+      "format": "dc+sd-jwt",
+      "meta": {
+        "vct_values": ["urn:eudi:pid:1"]
+      }
+    }
+  ]
+}]]></column>
+      <column name="description" value="EUDI PID credential query"/>
+      <column name="enabled" valueBoolean="true"/>
+    </insert>
   </changeSet>
 
 </databaseChangeLog>
