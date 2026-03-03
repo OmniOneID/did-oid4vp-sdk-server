@@ -1,0 +1,2 @@
+rootProject.name = 'verifier-example-server'
+include 'did-oid4vp-sdk-server'

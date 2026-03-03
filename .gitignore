@@ -1,0 +1,78 @@
+# ===========================
+# Gradle
+# ===========================
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# ===========================
+# IDE - IntelliJ IDEA
+# ===========================
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# ===========================
+# IDE - Eclipse
+# ===========================
+.classpath
+.project
+.settings/
+bin/
+
+# ===========================
+# IDE - VS Code
+# ===========================
+.vscode/
+
+# ===========================
+# Compiled files
+# ===========================
+*.class
+*.war
+*.ear
+*.nar
+
+# ===========================
+# Log files
+# ===========================
+*.log
+logs/
+
+# ===========================
+# OS generated files
+# ===========================
+.DS_Store
+.DS_Store?
+Thumbs.db
+ehthumbs.db
+
+# ===========================
+# Environment & Secrets
+# ===========================
+*.env
+*.env.local
+application-local.yml
+application-local.properties
+**/src/main/resources/application-local.*
+
+# ===========================
+# Temporary files
+# ===========================
+*.tmp
+*.temp
+*.swp
+*~
+
+# ===========================
+# Test outputs
+# ===========================
+test-output/
+target/
+
+# ===========================
+# Docker
+# ===========================
+docker-compose.override.yml
