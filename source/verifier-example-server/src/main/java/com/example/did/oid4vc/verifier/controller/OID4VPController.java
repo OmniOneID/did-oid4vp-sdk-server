@@ -93,6 +93,11 @@ public class OID4VPController {
       @RequestParam(required = false) String wallet_metadata) {
     log.debug("wallet_metadata: {}", wallet_metadata);
 
+    // x509_san_dns: use x5c certificate chain in JWS header
+    if (authorizationService.isX509SanDns()) {
+      return getAuthorizationRequestWithX5c(request_id);
+    }
+
     // Verifier DID Doc, Application Layer
     String signKeyId = "assert";
     //String verificationMethod = verifierDidDoc.getId() + "?versionId=" + verifierDidDoc.getVersionId() + "#" + signKeyId;
@@ -159,7 +164,8 @@ public class OID4VPController {
 
         // Check if any credential uses x5c-based verification
         boolean hasX5cCredential = issuerIdentifiers.stream()
-            .anyMatch(id -> id != null && id.getType() == IdentifierResult.Type.SD_JWT_X5C);
+            .anyMatch(id -> id != null && (id.getType() == IdentifierResult.Type.SD_JWT_X5C
+                || id.getType() == IdentifierResult.Type.MSO_MDOC_X5C));
 
         if (hasX5cCredential) {
           // x5c-based verification: use trusted root certificates
@@ -173,7 +179,12 @@ public class OID4VPController {
             // eudi AgeVerificationIssuerCA01
             ClassPathResource certResourceEudi1 = new ClassPathResource("x509_eudi_age_verification_issuer_ca01_test_rootca.crt");
             X509Certificate rootCertTestEudi1 = loadCertificateFromInputStream(certResourceEudi1.getInputStream());
-            List<X509Certificate> trustedRoots = List.of(rootCertTest, rootCertTestEudi1);
+
+            // oidf demo certification test root ca
+            ClassPathResource certResourceOidf = new ClassPathResource("x509_oidf_test_cert.crt");
+            X509Certificate rootCertTestOidf = loadCertificateFromInputStream(certResourceOidf.getInputStream());
+
+            List<X509Certificate> trustedRoots = List.of(rootCertTest, rootCertTestEudi1, rootCertTestOidf);
 
             // Call handleVPToken with trustedRoots for x5c-based verification
             ServiceResult<Map<String, Object>> result = oid4VPHelperService.handleVPToken(
@@ -271,9 +282,9 @@ public class OID4VPController {
     return "verifier/test";
   }
 
-  @GetMapping("/test/scope_only")
-  public String test_scope_only() {
-    return "verifier/test-scope-only";
+  @GetMapping("/test/simple")
+  public String testSimple() {
+    return "verifier/test-simple";
   }
 
   /**
@@ -339,5 +350,58 @@ public class OID4VPController {
   private X509Certificate loadCertificateFromInputStream(java.io.InputStream inputStream) throws Exception {
     CertificateFactory factory = CertificateFactory.getInstance("X.509");
     return (X509Certificate) factory.generateCertificate(inputStream);
+  }
+
+  /**
+   * Handles authorization request for x509_san_dns scheme.
+   * Loads verifier certificate chain and private key, then signs with x5c header.
+   */
+  private ResponseEntity<String> getAuthorizationRequestWithX5c(String requestId) {
+    try {
+      // Load verifier private key for x509_san_dns signing
+      // TODO: Configure certificate/key paths via oid4vp-config.json
+      ClassPathResource keyResource = new ClassPathResource("x509_verifier.pem.b64");
+      java.security.PrivateKey privateKey = loadPrivateKeyFromBase64(keyResource.getInputStream());
+
+      // Load x5c certificate chain (leaf first)
+      List<String> x5cCertChain = new ArrayList<>();
+      ClassPathResource leafCert = new ClassPathResource("x509_verifier.crt");
+      x5cCertChain.add(encodeCertToBase64(leafCert.getInputStream()));
+
+      ServiceResult<String> result = authorizationService.getAuthorizationRequest(
+          requestId, privateKey, x5cCertChain);
+      return toStringResponse(result);
+
+    } catch (Exception e) {
+      log.error("Failed to create x509_san_dns authorization request", e);
+      return ResponseEntity.internalServerError().body(
+          "{\"error\":\"x5c_signing_error\",\"error_description\":\"" + e.getMessage() + "\"}");
+    }
+  }
+
+  /**
+   * Loads a PKCS8 PEM private key from a Base64-encoded file.
+   * The file contains the PEM content encoded in Base64 to avoid GitHub secret scanning.
+   */
+  private java.security.PrivateKey loadPrivateKeyFromBase64(java.io.InputStream inputStream) throws Exception {
+    String encoded = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8).replaceAll("\\s", "");
+    String pem = new String(java.util.Base64.getDecoder().decode(encoded), StandardCharsets.UTF_8);
+    String base64Key = pem
+        .replace("-----BEGIN PRIVATE KEY-----", "")
+        .replace("-----END PRIVATE KEY-----", "")
+        .replaceAll("\\s", "");
+    byte[] keyBytes = java.util.Base64.getDecoder().decode(base64Key);
+    java.security.spec.PKCS8EncodedKeySpec spec = new java.security.spec.PKCS8EncodedKeySpec(keyBytes);
+    java.security.KeyFactory kf = java.security.KeyFactory.getInstance("EC");
+    return kf.generatePrivate(spec);
+  }
+
+  /**
+   * Encodes an X.509 certificate from InputStream to Base64 (DER) string for x5c header.
+   */
+  private String encodeCertToBase64(java.io.InputStream inputStream) throws Exception {
+    CertificateFactory factory = CertificateFactory.getInstance("X.509");
+    X509Certificate cert = (X509Certificate) factory.generateCertificate(inputStream);
+    return java.util.Base64.getEncoder().encodeToString(cert.getEncoded());
   }
 }

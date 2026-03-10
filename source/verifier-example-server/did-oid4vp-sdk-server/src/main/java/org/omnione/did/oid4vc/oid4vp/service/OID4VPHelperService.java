@@ -570,7 +570,8 @@ public class OID4VPHelperService {
           // Extract issuer identifier to determine verification method (kid vs x5c)
           IdentifierResult issuerIdentifier = verifier.extractIssuerIdentifier(credential);
           boolean isX5cBased = issuerIdentifier != null
-              && issuerIdentifier.getType() == IdentifierResult.Type.SD_JWT_X5C;
+              && (issuerIdentifier.getType() == IdentifierResult.Type.SD_JWT_X5C
+                  || issuerIdentifier.getType() == IdentifierResult.Type.MSO_MDOC_X5C);
 
           log.debug("Issuer identifier type: {}, isX5cBased: {}",
               issuerIdentifier != null ? issuerIdentifier.getType() : "null", isX5cBased);
