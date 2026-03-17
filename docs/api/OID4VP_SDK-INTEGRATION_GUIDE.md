@@ -33,7 +33,7 @@ It enables Verifier server developers to easily implement VP (Verifiable Present
 |---------|-------------|
 | **Verification Session Management** | Create verification requests, manage session states, handle expiration |
 | **DCQL Support** | Define credential requests using Digital Credentials Query Language |
-| **Multiple VP Formats** | Verify various credential formats including SD-JWT, OpenDID VC |
+| **Multiple VP Formats** | Verify various credential formats including SD-JWT, mDoc (ISO 18013-5), OpenDID VC |
 | **JAR (JWT-Secured Authorization Request)** | Generate signed Authorization Requests compliant with RFC 9101 |
 | **VP Token Encrypted Storage** | VP Token encryption using AES-256-GCM |
 | **Flexible Storage** | Support for In-Memory, File, and JPA storage options |
@@ -291,11 +291,15 @@ oid4vp:
       "dc+sd-jwt": {
         "sd-jwt_alg_values": ["ES256"],
         "kb-jwt_alg_values": ["ES256"]
-      }
+      },
+      "mso_mdoc": {}
     }
   },
   "crypto": {
     "vpTokenEncryptionKey": "opAOdwHlm+TS4nFPAAVWKYxeRT0yrjfbScPf50tYp6I="
+  },
+  "verification": {
+    "skipX5cChainValidation": false
   }
 }
 ```
@@ -862,6 +866,7 @@ VPTokenVerifier implementations provided by the Formatter SDK:
 | Implementation | Supported Formats | Description |
 |----------------|-------------------|-------------|
 | `SDJWTVPVerifier` | `dc+sd-jwt`, `vc+sd-jwt` | SD-JWT based Verifiable Credential |
+| `MDocVPVerifier` | `mso_mdoc` | mDoc (ISO 18013-5) Verifiable Credential |
 | `OpenDIDVPVerifier` | `opendid_vc` | OpenDID specification Verifiable Credential |
 
 ### 5.2 VPTokenVerifier Implementations
@@ -871,6 +876,7 @@ VPTokenVerifier implementations provided by the Formatter SDK (`did-oid4vc-forma
 | Implementation | Supported Formats | Description |
 |----------------|-------------------|-------------|
 | `SDJWTVPVerifier` | `dc+sd-jwt`, `vc+sd-jwt` | SD-JWT based Verifiable Credential |
+| `MDocVPVerifier` | `mso_mdoc` | mDoc (ISO 18013-5) Verifiable Credential |
 | `OpenDIDVPVerifier` | `opendid_vc` | OpenDID specification Verifiable Credential |
 
 ---

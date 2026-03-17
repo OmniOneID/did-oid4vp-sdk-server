@@ -3,4 +3,8 @@ server:
 
 spring:
   profiles:
-    active: jpa
+    active: file
+
+logging:
+  level:
+    org.omnione.did.oid4vc.dcql: DEBUG

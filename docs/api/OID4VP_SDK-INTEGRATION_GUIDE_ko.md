@@ -33,7 +33,7 @@ Verifier 서버 개발자가 VP(Verifiable Presentation) 검증 기능을 쉽게
 |------|------|
 | **검증 세션 관리** | 검증 요청 생성, 세션 상태 관리, 만료 처리 |
 | **DCQL 지원** | Digital Credentials Query Language를 통한 크리덴셜 요청 정의 |
-| **다양한 VP 포맷** | SD-JWT, OpenDID VC 등 다양한 크리덴셜 포맷 검증 |
+| **다양한 VP 포맷** | SD-JWT, mDoc (ISO 18013-5), OpenDID VC 등 다양한 크리덴셜 포맷 검증 |
 | **JAR(JWT-Secured Authorization Request)** | RFC 9101 준수 서명된 Authorization Request 생성 |
 | **VP Token 암호화 저장** | AES-256-GCM을 사용한 VP Token 암호화 |
 | **유연한 저장소** | In-Memory, File, JPA 등 다양한 저장소 지원 |
@@ -291,11 +291,15 @@ oid4vp:
       "dc+sd-jwt": {
         "sd-jwt_alg_values": ["ES256"],
         "kb-jwt_alg_values": ["ES256"]
-      }
+      },
+      "mso_mdoc": {}
     }
   },
   "crypto": {
     "vpTokenEncryptionKey": "opAOdwHlm+TS4nFPAAVWKYxeRT0yrjfbScPf50tYp6I="
+  },
+  "verification": {
+    "skipX5cChainValidation": false
   }
 }
 ```
@@ -862,6 +866,7 @@ Formatter SDK에서 기본 제공하는 VPTokenVerifier 구현체:
 | 구현체 | 지원 포맷 | 설명 |
 |--------|----------|------|
 | `SDJWTVPVerifier` | `dc+sd-jwt`, `vc+sd-jwt` | SD-JWT 기반 Verifiable Credential |
+| `MDocVPVerifier` | `mso_mdoc` | mDoc (ISO 18013-5) Verifiable Credential |
 | `OpenDIDVPVerifier` | `opendid_vc` | OpenDID 규격 Verifiable Credential |
 
 ### 5.2 VPTokenVerifier 구현체
@@ -871,6 +876,7 @@ Formatter SDK (`did-oid4vc-formatter-sdk-server`)에서 제공하는 VPTokenVeri
 | 구현체 | 지원 포맷 | 설명 |
 |--------|----------|------|
 | `SDJWTVPVerifier` | `dc+sd-jwt`, `vc+sd-jwt` | SD-JWT 기반 Verifiable Credential |
+| `MDocVPVerifier` | `mso_mdoc` | mDoc (ISO 18013-5) Verifiable Credential |
 | `OpenDIDVPVerifier` | `opendid_vc` | OpenDID 규격 Verifiable Credential |
 
 ---

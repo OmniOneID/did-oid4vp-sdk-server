@@ -299,6 +299,8 @@ public class AuthorizationService {
 
     if (requiresResponseUri(session.getResponseMode())) {
       authRequest.put("response_uri", config.getResponseUrl());
+    } else if ("fragment".equals(session.getResponseMode())) {
+      authRequest.put("redirect_uri", config.getFragmentCallbackUrl());
     } else {
       authRequest.put("redirect_uri", config.getResponseUrl());
     }
@@ -482,7 +484,7 @@ public class AuthorizationService {
    * Checks if response_mode requires response_uri
    */
   private boolean requiresResponseUri(String responseMode) {
-    return List.of("direct_post", "query").contains(responseMode);
+    return List.of("direct_post", "dc_api").contains(responseMode);
   }
 
   /**

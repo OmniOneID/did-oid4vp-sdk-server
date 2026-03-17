@@ -45,7 +45,9 @@ OID4VP SDK Server API
         - [1.4.1 parseCredential](#141-parsecredential)
         - [1.4.2 matchesFormat](#142-matchesformat)
         - [1.4.3 matchesMetadata](#143-matchesmetadata)
-        - [1.4.4 extractMatchingClaimNames](#144-extractmatchingclaimnames)
+        - [1.4.4 matchesTrustedAuthorities](#144-matchestrustedauthorities)
+        - [1.4.5 extractMatchingClaimNames](#145-extractmatchingclaimnames)
+        - [1.4.6 validateCredentialSetsSatisfied](#146-validatecredentialsetssatisfied)
 - [2. Interfaces](#2-interfaces)
     - [2.1 CompactSigner](#21-compactsigner)
     - [2.2 SessionRepository](#22-sessionrepository)
@@ -68,7 +70,7 @@ It enables Verifier server developers to easily implement VP (Verifiable Present
 ### Key Features
 - Authorization Request creation and signing (RFC9101 JAR support)
 - DCQL (Digital Credentials Query Language) based Credential requests
-- VP Token reception and verification (multi-format support including SD-JWT, mDoc)
+- VP Token reception and verification (multi-format support including SD-JWT, mDoc, OpenDID VC)
 - Session management and state tracking
 
 <br>
@@ -565,7 +567,40 @@ static boolean matchesMetadata(ParsedCredential credential, Map<String, Object> 
 
 <br>
 
-### 1.4.4 extractMatchingClaimNames
+### 1.4.4 matchesTrustedAuthorities
+
+### Class Name
+`DCQLCredentialMatcher`
+
+### Function Name
+`matchesTrustedAuthorities`
+
+### Function Introduction
+`Checks if the credential's issuer matches any of the trusted authorities. Delegates to the format-specific adapter.`
+
+### Input Parameters
+
+| Parameter | Type | Description | **M/O** | **Note** |
+|-----------|------|-------------|---------|----------|
+| credential | ParsedCredential | Parsed Credential | M | |
+| trustedAuthorities | List\<DCQLQuery.TrustedAuthority\> | Trusted authority constraints | O | Returns true if null/empty |
+
+### Output Parameters
+
+| Type | Description | **M/O** | **Note** |
+|------|-------------|---------|----------|
+| boolean | Match status | M | |
+
+### Function Declaration
+
+```java
+static boolean matchesTrustedAuthorities(ParsedCredential credential,
+    List<DCQLQuery.TrustedAuthority> trustedAuthorities)
+```
+
+<br>
+
+### 1.4.5 extractMatchingClaimNames
 
 ### Class Name
 `DCQLCredentialMatcher`
@@ -574,7 +609,7 @@ static boolean matchesMetadata(ParsedCredential credential, Map<String, Object> 
 `extractMatchingClaimNames`
 
 ### Function Introduction
-`Extracts matching claim names from Credential based on DCQL query.`
+`Extracts matching claim names from Credential based on DCQL query. Delegates format-specific claim matching to the appropriate adapter (path-based for JSON formats, namespace+claim_name for mdoc).`
 
 ### Input Parameters
 
@@ -587,12 +622,46 @@ static boolean matchesMetadata(ParsedCredential credential, Map<String, Object> 
 
 | Type | Description | **M/O** | **Note** |
 |------|-------------|---------|----------|
-| Set\<String\> | Set of matched claim names | M | |
+| Set\<String\> | Set of matched claim names | M | For mdoc: "namespace.claimName" format |
 
 ### Function Declaration
 
 ```java
 static Set<String> extractMatchingClaimNames(DCQLQuery dcqlQuery, ParsedCredential credential)
+```
+
+<br>
+
+### 1.4.6 validateCredentialSetsSatisfied
+
+### Class Name
+`DCQLCredentialMatcher`
+
+### Function Name
+`validateCredentialSetsSatisfied`
+
+### Function Introduction
+`Validates that a set of presented credential IDs satisfies at least one option in each required credential_set.`
+
+### Input Parameters
+
+| Parameter | Type | Description | **M/O** | **Note** |
+|-----------|------|-------------|---------|----------|
+| credentialSets | List\<DCQLQuery.CredentialSet\> | credential_sets from DCQL query | O | Returns empty list if null |
+| presentedCredentialIds | Set\<String\> | Set of credential IDs actually presented | M | |
+
+### Output Parameters
+
+| Type | Description | **M/O** | **Note** |
+|------|-------------|---------|----------|
+| List\<String\> | List of error messages; empty if valid | M | |
+
+### Function Declaration
+
+```java
+static List<String> validateCredentialSetsSatisfied(
+    List<DCQLQuery.CredentialSet> credentialSets,
+    Set<String> presentedCredentialIds)
 ```
 
 <br>
@@ -661,11 +730,13 @@ public interface CredentialAdapter {
     boolean matchesMetadata(ParsedCredential credential, Map<String, Object> metadata);
     Map<String, Object> extractAllClaims(ParsedCredential credential);
     Set<String> getReservedClaimNames();
+    Set<String> extractMatchingClaims(ParsedCredential credential, List<DCQLQuery.ClaimQuery> claimQueries);
+    boolean matchesTrustedAuthorities(ParsedCredential credential, List<DCQLQuery.TrustedAuthority> trustedAuthorities);
 }
 ```
 
 ### Description
-`An adapter interface for processing various Credential formats (SD-JWT, mDoc, etc.).`
+`An adapter interface for processing various Credential formats (SD-JWT, mDoc, OpenDID VC, etc.). Each adapter implements format-specific logic for claim matching and trusted authority validation.`
 
 <br>
 
@@ -784,8 +855,10 @@ public class DCQLQuery {
         private String format;
         private Map<String, Object> meta;
         private List<ClaimQuery> claims;
-        private List<ClaimSet> claimSets;
+        private List<List<String>> claimSets;          // array of arrays of claim query IDs
+        private List<TrustedAuthority> trustedAuthorities;
         private String purpose;
+        private Boolean multiple;                       // allow multiple credentials for this query
         private Boolean requireCryptographicHolderBinding;
     }
 
@@ -793,12 +866,30 @@ public class DCQLQuery {
     @Builder
     public static class ClaimQuery {
         private String id;
-        private List<Object> path;
+        private List<Object> path;      // For JSON-based credentials (SD-JWT, W3C VC)
+        private String namespace;        // For mdoc: e.g., "org.iso.18013.5.1"
+        private String claimName;        // For mdoc: e.g., "family_name"
         private String purpose;
         private List<Object> values;
         private Object value;
         private Object max;
         private Object min;
+    }
+
+    @Data
+    @Builder
+    public static class TrustedAuthority {
+        private String type;             // "aki", "etsi_tl", "openid_federation", "x509_san_dns", "x509_san_uri"
+        private List<String> values;
+    }
+
+    @Data
+    @Builder
+    public static class CredentialSet {
+        private String id;
+        private List<List<String>> options;  // each option is a list of credential IDs
+        private Boolean required;            // defaults to true per spec
+        private String purpose;
     }
 }
 ```
@@ -848,11 +939,12 @@ public class OID4VPConfig {
     private Endpoints endpoints;
     private ClientMetadata clientMetadata;
     private Crypto crypto;
+    private Verification verification;
 
     @Data
     public static class ClientId {
-        private String scheme;  // e.g., "did:web"
-        private String value;   // e.g., "verifier.example.com"
+        private String scheme;  // e.g., "decentralized_identifier"
+        private String value;   // e.g., "did:omn:verifier"
     }
 
     @Data
@@ -861,8 +953,20 @@ public class OID4VPConfig {
     }
 
     @Data
+    public static class Endpoints {
+        private String response;          // default: "/oid4vp/response"
+        private String request;           // default: "/oid4vp/request"
+        private String fragmentCallback;  // default: "/oid4vp/fragment/callback"
+    }
+
+    @Data
     public static class Crypto {
         private String vpTokenEncryptionKey;
+    }
+
+    @Data
+    public static class Verification {
+        private boolean skipX5cChainValidation;  // default: false
     }
 }
 ```

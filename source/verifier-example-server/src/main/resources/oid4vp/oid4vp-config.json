@@ -11,7 +11,8 @@
   },
   "endpoints": {
     "response": "/oid4vp/response",
-    "request": "/oid4vp/request"
+    "request": "/oid4vp/request",
+    "fragmentCallback": "/oid4vp/fragment/callback"
   },
   "clientMetadata": {
     "vpFormatsSupported": {
@@ -33,5 +34,8 @@
   },
   "crypto": {
     "vpTokenEncryptionKey": "opAOdwHlm+TS4nFPAAVWKYxeRT0yrjfbScPf50tYp6I="
+  },
+  "verification": {
+    "skipX5cChainValidation": false
   }
 }

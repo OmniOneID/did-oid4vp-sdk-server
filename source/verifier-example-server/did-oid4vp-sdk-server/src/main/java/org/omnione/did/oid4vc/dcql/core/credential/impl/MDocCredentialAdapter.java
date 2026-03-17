@@ -19,14 +19,17 @@ package org.omnione.did.oid4vc.dcql.core.credential.impl;
 import com.upokecenter.cbor.CBORObject;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.omnione.did.mdoc.core.oid4vp.MDocParser;
 import org.omnione.did.mdoc.exception.MdocException;
+import org.omnione.did.oid4vc.dcql.core.ClaimMatchingHelper;
 import org.omnione.did.oid4vc.dcql.core.credential.CredentialAdapter;
 import org.omnione.did.oid4vc.dcql.core.credential.ParsedCredential;
+import org.omnione.did.oid4vc.dcql.datamodel.DCQLQuery;
 import org.omnione.did.oid4vc.dcql.exception.DCQLException;
 
 /**
@@ -67,6 +70,18 @@ public class MDocCredentialAdapter implements CredentialAdapter {
                 : "unknown";
 
             Map<String, Object> allClaims = extractClaimsFromNameSpaces(document);
+
+            // If issuerSigned.nameSpaces is empty, try to extract claim names from MSO valueDigests
+            if (allClaims.isEmpty() || allClaims.values().stream()
+                    .allMatch(v -> v instanceof Map && ((Map<?, ?>) v).isEmpty())) {
+                log.warn("No claim values found in issuerSigned.nameSpaces for docType: {}. "
+                    + "Wallet may not have disclosed IssuerSignedItems.", docType);
+                Map<String, Object> claimNamesFromMso = extractClaimNamesFromMSO(document);
+                if (!claimNamesFromMso.isEmpty()) {
+                    allClaims = claimNamesFromMso;
+                }
+            }
+
             Map<String, Object> baseClaims = new HashMap<>(allClaims);
 
             Map<String, Object> metadata = new HashMap<>();
@@ -106,23 +121,12 @@ public class MDocCredentialAdapter implements CredentialAdapter {
             return true;
         }
 
-        // Check doctype_value (single value match)
+        // Check doctype_value (OID4VP spec standard parameter - single value match)
         if (metadata.containsKey("doctype_value")) {
             String requiredDocType = metadata.get("doctype_value").toString();
             Object actualDocType = credential.getMetadataValue("docType");
             if (actualDocType == null || !requiredDocType.equals(actualDocType.toString())) {
                 log.debug("doctype_value mismatch: required={}, actual={}", requiredDocType, actualDocType);
-                return false;
-            }
-        }
-
-        // Check doctype_values (list of allowed values)
-        if (metadata.containsKey("doctype_values")) {
-            @SuppressWarnings("unchecked")
-            List<String> requiredDocTypes = (List<String>) metadata.get("doctype_values");
-            Object actualDocType = credential.getMetadataValue("docType");
-            if (actualDocType == null || !requiredDocTypes.contains(actualDocType.toString())) {
-                log.debug("doctype_values mismatch: required={}, actual={}", requiredDocTypes, actualDocType);
                 return false;
             }
         }
@@ -139,6 +143,86 @@ public class MDocCredentialAdapter implements CredentialAdapter {
     @Override
     public Set<String> getReservedClaimNames() {
         return RESERVED_CLAIMS;
+    }
+
+    @Override
+    public Set<String> extractMatchingClaims(ParsedCredential credential,
+        List<DCQLQuery.ClaimQuery> claimQueries) {
+
+        if (claimQueries == null || claimQueries.isEmpty()) {
+            return credential.getAllClaims().keySet();
+        }
+
+        Set<String> matchingClaims = new HashSet<>();
+        Map<String, Object> allClaims = credential.getAllClaims();
+
+        for (DCQLQuery.ClaimQuery claimQuery : claimQueries) {
+            String namespace = claimQuery.getNamespace();
+            String claimName = claimQuery.getClaimName();
+
+            if (namespace != null && claimName != null) {
+                // mdoc-native: namespace + claim_name
+                Object nsData = allClaims.get(namespace);
+                if (nsData instanceof Map) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> nsMap = (Map<String, Object>) nsData;
+                    Object value = nsMap.get(claimName);
+                    if (value != null && ClaimMatchingHelper.meetsConditions(claimQuery, value)) {
+                        matchingClaims.add(namespace + "." + claimName);
+                        log.debug("mdoc claim matched: {}.{}", namespace, claimName);
+                    }
+                }
+            } else if (claimQuery.getPath() != null && !claimQuery.getPath().isEmpty()) {
+                // Fallback: path-based for backward compatibility
+                matchingClaims.addAll(
+                    ClaimMatchingHelper.extractMatchingClaimsByPath(allClaims, List.of(claimQuery)));
+            }
+        }
+
+        return matchingClaims;
+    }
+
+    @Override
+    public boolean matchesTrustedAuthorities(ParsedCredential credential,
+        List<DCQLQuery.TrustedAuthority> trustedAuthorities) {
+
+        if (trustedAuthorities == null || trustedAuthorities.isEmpty()) {
+            return true;
+        }
+
+        Map<String, Object> metadata = credential.getMetadata();
+
+        for (DCQLQuery.TrustedAuthority authority : trustedAuthorities) {
+            if (authority == null || authority.getType() == null || authority.getValues() == null) {
+                continue;
+            }
+
+            switch (authority.getType()) {
+                case "x509_san_dns":
+                case "x509_san_uri":
+                    // mDoc: issuer identity from MSO certificate
+                    Object issuer = metadata.get("x509_san_dns");
+                    if (issuer == null) {
+                        issuer = metadata.get("x509_san_uri");
+                    }
+                    if (issuer instanceof String && authority.getValues().contains(issuer)) {
+                        return true;
+                    }
+                    break;
+                case "aki":
+                    // mDoc: Authority Key Identifier from MSO certificate chain
+                    Object aki = metadata.get("aki");
+                    if (aki instanceof String && authority.getValues().contains(aki)) {
+                        return true;
+                    }
+                    break;
+                default:
+                    log.debug("Trusted authority type '{}' not supported for mDoc", authority.getType());
+                    break;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -163,11 +247,9 @@ public class MDocCredentialAdapter implements CredentialAdapter {
             CBORObject nsItems = nameSpaces.get(nsKey);
 
             Map<String, Object> nsClaims = new HashMap<>();
-            if (nsItems != null && nsItems.getType() == CBORObject.FromObject(new byte[0]).getType()) {
-                // Array of IssuerSignedItem (tagged CBOR)
+            if (nsItems != null && nsItems.size() > 0) {
                 for (int i = 0; i < nsItems.size(); i++) {
                     CBORObject item = nsItems.get(i);
-                    // Each item may be a tagged CBOR (tag 24)
                     CBORObject decoded = item;
                     if (item.isTagged()) {
                         decoded = CBORObject.DecodeFromBytes(item.GetByteString());
@@ -189,11 +271,79 @@ public class MDocCredentialAdapter implements CredentialAdapter {
     }
 
     /**
+     * Extracts claim names from MSO valueDigests when issuerSigned.nameSpaces is empty.
+     * The MSO payload is inside issuerAuth COSE_Sign1 structure.
+     * Returns a map with namespace -> { claimName: "(not disclosed)" }
+     */
+    private Map<String, Object> extractClaimNamesFromMSO(CBORObject document) {
+        Map<String, Object> claims = new HashMap<>();
+
+        try {
+            CBORObject issuerSigned = document.get("issuerSigned");
+            if (issuerSigned == null) {
+                return claims;
+            }
+
+            CBORObject issuerAuth = issuerSigned.get("issuerAuth");
+            if (issuerAuth == null || issuerAuth.size() < 3) {
+                return claims;
+            }
+
+            // issuerAuth is COSE_Sign1: [protected, unprotected, payload, signature]
+            CBORObject payload = issuerAuth.get(2);
+            if (payload == null) {
+                return claims;
+            }
+
+            // Payload is tagged CBOR (tag 24) containing MSO bytes
+            CBORObject mso;
+            if (payload.isTagged()) {
+                mso = CBORObject.DecodeFromBytes(payload.GetByteString());
+            } else if (payload.getType() == com.upokecenter.cbor.CBORType.ByteString) {
+                mso = CBORObject.DecodeFromBytes(payload.GetByteString());
+            } else {
+                mso = payload;
+            }
+
+            CBORObject valueDigests = mso.get("valueDigests");
+            if (valueDigests == null) {
+                return claims;
+            }
+
+            // valueDigests: { namespace -> { digestID(int) -> digest(bytes) } }
+            for (CBORObject nsKey : valueDigests.getKeys()) {
+                String nameSpace = nsKey.AsString();
+                CBORObject digests = valueDigests.get(nsKey);
+                int claimCount = digests != null ? digests.size() : 0;
+
+                Map<String, Object> nsClaims = new HashMap<>();
+                nsClaims.put("_info", claimCount + " claim(s) present but values not disclosed by wallet");
+                claims.put(nameSpace, nsClaims);
+
+                log.debug("MSO valueDigests: namespace='{}', {} digest entries", nameSpace, claimCount);
+            }
+        } catch (Exception e) {
+            log.warn("Failed to extract claim names from MSO: {}", e.getMessage());
+        }
+
+        return claims;
+    }
+
+    /**
      * Converts a CBORObject to its Java equivalent.
      */
     private Object cborToJava(CBORObject cbor) {
         if (cbor == null || cbor.isNull()) {
             return null;
+        }
+
+        // Handle tagged values (e.g., tag 0 = date-time string, tag 1003 = date)
+        if (cbor.isTagged()) {
+            CBORObject untagged = cbor.Untag();
+            if (untagged.getType() == com.upokecenter.cbor.CBORType.TextString) {
+                return untagged.AsString();
+            }
+            return cborToJava(untagged);
         }
 
         switch (cbor.getType()) {
@@ -206,7 +356,7 @@ public class MDocCredentialAdapter implements CredentialAdapter {
             case FloatingPoint:
                 return cbor.AsDouble();
             case ByteString:
-                return cbor.GetByteString();
+                return java.util.Base64.getEncoder().encodeToString(cbor.GetByteString());
             case Array:
                 List<Object> list = new ArrayList<>();
                 for (int i = 0; i < cbor.size(); i++) {
