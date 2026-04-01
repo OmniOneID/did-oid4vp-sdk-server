@@ -45,7 +45,9 @@ OID4VP SDK Server API
         - [1.4.1 parseCredential](#141-parsecredential)
         - [1.4.2 matchesFormat](#142-matchesformat)
         - [1.4.3 matchesMetadata](#143-matchesmetadata)
-        - [1.4.4 extractMatchingClaimNames](#144-extractmatchingclaimnames)
+        - [1.4.4 matchesTrustedAuthorities](#144-matchestrustedauthorities)
+        - [1.4.5 extractMatchingClaimNames](#145-extractmatchingclaimnames)
+        - [1.4.6 validateCredentialSetsSatisfied](#146-validatecredentialsetssatisfied)
 - [2. Interfaces](#2-interfaces)
     - [2.1 CompactSigner](#21-compactsigner)
     - [2.2 SessionRepository](#22-sessionrepository)
@@ -565,7 +567,40 @@ static boolean matchesMetadata(ParsedCredential credential, Map<String, Object> 
 
 <br>
 
-### 1.4.4 extractMatchingClaimNames
+### 1.4.4 matchesTrustedAuthorities
+
+### Class Name
+`DCQLCredentialMatcher`
+
+### Function Name
+`matchesTrustedAuthorities`
+
+### Function Introduction
+`Credential의 발급자가 신뢰할 수 있는 기관 목록과 일치하는지 확인합니다. 포맷별 어댑터에 위임합니다.`
+
+### Input Parameters
+
+| Parameter | Type | Description | **M/O** | **비고** |
+|-----------|------|-------------|---------|---------|
+| credential | ParsedCredential | 파싱된 Credential | M | |
+| trustedAuthorities | List\<DCQLQuery.TrustedAuthority\> | 신뢰 기관 제약 조건 | O | null/empty 시 true 반환 |
+
+### Output Parameters
+
+| Type | Description | **M/O** | **비고** |
+|------|-------------|---------|---------|
+| boolean | 일치 여부 | M | |
+
+### Function Declaration
+
+```java
+static boolean matchesTrustedAuthorities(ParsedCredential credential,
+    List<DCQLQuery.TrustedAuthority> trustedAuthorities)
+```
+
+<br>
+
+### 1.4.5 extractMatchingClaimNames
 
 ### Class Name
 `DCQLCredentialMatcher`
@@ -574,7 +609,7 @@ static boolean matchesMetadata(ParsedCredential credential, Map<String, Object> 
 `extractMatchingClaimNames`
 
 ### Function Introduction
-`DCQL 쿼리를 기반으로 Credential에서 매칭되는 클레임 이름을 추출합니다.`
+`DCQL 쿼리를 기반으로 Credential에서 매칭되는 클레임 이름을 추출합니다. 포맷별 어댑터에 위임합니다 (JSON 포맷은 path 기반, mdoc은 namespace+claim_name 기반).`
 
 ### Input Parameters
 
@@ -587,12 +622,46 @@ static boolean matchesMetadata(ParsedCredential credential, Map<String, Object> 
 
 | Type | Description | **M/O** | **비고** |
 |------|-------------|---------|---------|
-| Set\<String\> | 매칭된 클레임 이름 집합 | M | |
+| Set\<String\> | 매칭된 클레임 이름 집합 | M | mdoc: "namespace.claimName" 형식 |
 
 ### Function Declaration
 
 ```java
 static Set<String> extractMatchingClaimNames(DCQLQuery dcqlQuery, ParsedCredential credential)
+```
+
+<br>
+
+### 1.4.6 validateCredentialSetsSatisfied
+
+### Class Name
+`DCQLCredentialMatcher`
+
+### Function Name
+`validateCredentialSetsSatisfied`
+
+### Function Introduction
+`제출된 Credential ID 집합이 required credential_set의 옵션 중 하나 이상을 충족하는지 검증합니다.`
+
+### Input Parameters
+
+| Parameter | Type | Description | **M/O** | **비고** |
+|-----------|------|-------------|---------|---------|
+| credentialSets | List\<DCQLQuery.CredentialSet\> | DCQL 쿼리의 credential_sets | O | null 시 빈 리스트 반환 |
+| presentedCredentialIds | Set\<String\> | 실제 제출된 Credential ID 집합 | M | |
+
+### Output Parameters
+
+| Type | Description | **M/O** | **비고** |
+|------|-------------|---------|---------|
+| List\<String\> | 오류 메시지 목록; 유효하면 빈 리스트 | M | |
+
+### Function Declaration
+
+```java
+static List<String> validateCredentialSetsSatisfied(
+    List<DCQLQuery.CredentialSet> credentialSets,
+    Set<String> presentedCredentialIds)
 ```
 
 <br>
@@ -661,11 +730,13 @@ public interface CredentialAdapter {
     boolean matchesMetadata(ParsedCredential credential, Map<String, Object> metadata);
     Map<String, Object> extractAllClaims(ParsedCredential credential);
     Set<String> getReservedClaimNames();
+    Set<String> extractMatchingClaims(ParsedCredential credential, List<DCQLQuery.ClaimQuery> claimQueries);
+    boolean matchesTrustedAuthorities(ParsedCredential credential, List<DCQLQuery.TrustedAuthority> trustedAuthorities);
 }
 ```
 
 ### Description
-`다양한 Credential 포맷(SD-JWT, mDoc 등)을 처리하기 위한 어댑터 인터페이스입니다.`
+`다양한 Credential 포맷(SD-JWT, mDoc, OpenDID VC 등)을 처리하기 위한 어댑터 인터페이스입니다. 각 어댑터는 포맷별 클레임 매칭 및 신뢰 기관 검증 로직을 구현합니다.`
 
 <br>
 
@@ -784,8 +855,10 @@ public class DCQLQuery {
         private String format;
         private Map<String, Object> meta;
         private List<ClaimQuery> claims;
-        private List<ClaimSet> claimSets;
+        private List<List<String>> claimSets;          // 클레임 쿼리 ID 배열의 배열
+        private List<TrustedAuthority> trustedAuthorities;
         private String purpose;
+        private Boolean multiple;                       // 이 쿼리에 대해 복수 크리덴셜 허용
         private Boolean requireCryptographicHolderBinding;
     }
 
@@ -793,12 +866,30 @@ public class DCQLQuery {
     @Builder
     public static class ClaimQuery {
         private String id;
-        private List<Object> path;
+        private List<Object> path;      // JSON 기반 크리덴셜용 (SD-JWT, W3C VC)
+        private String namespace;        // mdoc용: e.g., "org.iso.18013.5.1"
+        private String claimName;        // mdoc용: e.g., "family_name"
         private String purpose;
         private List<Object> values;
         private Object value;
         private Object max;
         private Object min;
+    }
+
+    @Data
+    @Builder
+    public static class TrustedAuthority {
+        private String type;             // "aki", "etsi_tl", "openid_federation", "x509_san_dns", "x509_san_uri"
+        private List<String> values;
+    }
+
+    @Data
+    @Builder
+    public static class CredentialSet {
+        private String id;
+        private List<List<String>> options;  // 각 옵션은 크리덴셜 ID 목록
+        private Boolean required;            // 스펙상 기본값 true
+        private String purpose;
     }
 }
 ```
@@ -848,11 +939,12 @@ public class OID4VPConfig {
     private Endpoints endpoints;
     private ClientMetadata clientMetadata;
     private Crypto crypto;
+    private Verification verification;
 
     @Data
     public static class ClientId {
-        private String scheme;  // e.g., "did:web"
-        private String value;   // e.g., "verifier.example.com"
+        private String scheme;  // e.g., "decentralized_identifier"
+        private String value;   // e.g., "did:omn:verifier"
     }
 
     @Data
@@ -861,8 +953,20 @@ public class OID4VPConfig {
     }
 
     @Data
+    public static class Endpoints {
+        private String response;          // default: "/oid4vp/response"
+        private String request;           // default: "/oid4vp/request"
+        private String fragmentCallback;  // default: "/oid4vp/fragment/callback"
+    }
+
+    @Data
     public static class Crypto {
         private String vpTokenEncryptionKey;
+    }
+
+    @Data
+    public static class Verification {
+        private boolean skipX5cChainValidation;  // default: false
     }
 }
 ```

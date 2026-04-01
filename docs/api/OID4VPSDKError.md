@@ -49,7 +49,7 @@ OID4VP SDK Error
 ### Description
 ```
 Error struct for OID4VP SDK. It has code and message pair.
-Code starts with SSOID4VP.
+Code starts with SSDKOVP.
 ```
 
 ### Declaration
@@ -65,7 +65,7 @@ public class OID4VPException extends Exception {
 
 | Name        | Type   | Description                            | **M/O** | **Note** |
 |-------------|--------|----------------------------------------|---------|----------|
-| errorCode   | String | Error code. It starts with SSOID4VP    | M       |          |
+| errorCode   | String | Error code. It starts with SSDKOVP    | M       |          |
 | errorMsg    | String | Error message                          | M       |          |
 | errorReason | String | Additional error reason/details        | O       |          |
 
@@ -76,13 +76,13 @@ public class OID4VPException extends Exception {
 
 | Error Code    | Error Message                          | Description | Action Required                                      |
 |---------------|----------------------------------------|-------------|------------------------------------------------------|
-| SSOID4VP01000 | Invalid or expired request_uri         | -           | Check if the request_uri is valid and not expired.   |
-| SSOID4VP01001 | Request URI already used               | -           | Generate a new request_uri for the verification.     |
-| SSOID4VP01002 | Session has expired                    | -           | Initiate a new verification session.                 |
-| SSOID4VP01003 | Invalid session state                  | -           | Check session state or start a new session.          |
-| SSOID4VP01004 | CompactSigner is required              | -           | Provide a valid CompactSigner implementation.        |
-| SSOID4VP01005 | Failed to sign authorization request   | -           | Check signer configuration and key availability.     |
-| SSOID4VP01006 | Session status is not COMPLETED        | -           | Wait for session completion or check session status. |
+| SSDKOVP01000 | Invalid or expired request_uri         | -           | Check if the request_uri is valid and not expired.   |
+| SSDKOVP01001 | Request URI already used               | -           | Generate a new request_uri for the verification.     |
+| SSDKOVP01002 | Session has expired                    | -           | Initiate a new verification session.                 |
+| SSDKOVP01003 | Invalid session state                  | -           | Check session state or start a new session.          |
+| SSDKOVP01004 | CompactSigner is required              | -           | Provide a valid CompactSigner implementation.        |
+| SSDKOVP01005 | Failed to sign authorization request   | -           | Check signer configuration and key availability.     |
+| SSDKOVP01006 | Session status is not COMPLETED        | -           | Wait for session completion or check session status. |
 
 <br>
 
@@ -90,11 +90,11 @@ public class OID4VPException extends Exception {
 
 | Error Code    | Error Message                              | Description | Action Required                                      |
 |---------------|--------------------------------------------|-------------|------------------------------------------------------|
-| SSOID4VP02000 | Either dcql_query or scope is required     | -           | Provide either dcql_query or scope parameter.        |
-| SSOID4VP02001 | Cannot specify both dcql_query and scope   | -           | Use only one of dcql_query or scope parameter.       |
-| SSOID4VP02002 | No DCQL mapping found for scope            | -           | Register DCQL mapping for the requested scope.       |
-| SSOID4VP02003 | Invalid DCQL JSON format                   | -           | Verify the DCQL query JSON syntax.                   |
-| SSOID4VP02004 | DCQL query validation failed               | -           | Check DCQL query structure and required fields.      |
+| SSDKOVP02000 | Either dcql_query or scope is required     | -           | Provide either dcql_query or scope parameter.        |
+| SSDKOVP02001 | Cannot specify both dcql_query and scope   | -           | Use only one of dcql_query or scope parameter.       |
+| SSDKOVP02002 | No DCQL mapping found for scope            | -           | Register DCQL mapping for the requested scope.       |
+| SSDKOVP02003 | Invalid DCQL JSON format                   | -           | Verify the DCQL query JSON syntax.                   |
+| SSDKOVP02004 | DCQL query validation failed               | -           | Check DCQL query structure and required fields.      |
 
 <br>
 
@@ -102,17 +102,19 @@ public class OID4VPException extends Exception {
 
 | Error Code    | Error Message                          | Description | Action Required                                          |
 |---------------|----------------------------------------|-------------|----------------------------------------------------------|
-| SSOID4VP03000 | VP Token cannot be null or empty       | -           | Provide a valid VP Token.                                |
-| SSOID4VP03001 | Failed to parse VP Token               | -           | Check VP Token format and structure.                     |
-| SSOID4VP03002 | Invalid credential format              | -           | Verify the credential format is supported.               |
-| SSOID4VP03003 | No suitable verifier found             | -           | Register a VPTokenVerifier for the credential format.    |
-| SSOID4VP03004 | VP verification failed                 | -           | Check credential signatures and public keys.             |
-| SSOID4VP03005 | Insufficient public keys provided      | -           | Provide all required issuer/holder public keys.          |
-| SSOID4VP03006 | DCQL ID not found in query             | -           | Ensure VP Token contains credentials matching DCQL.      |
-| SSOID4VP03007 | DCQL Query has no credentials defined  | -           | Add credential definitions to the DCQL query.            |
-| SSOID4VP03008 | Credential format mismatch             | -           | Verify credential format matches DCQL query.             |
-| SSOID4VP03009 | Credential count mismatch              | -           | Ensure VP Token contains expected number of credentials. |
-| SSOID4VP03010 | Credential meta condition not satisfied| -           | Verify credential meta matches DCQL query.               |
+| SSDKOVP03000 | VP Token cannot be null or empty       | -           | Provide a valid VP Token.                                |
+| SSDKOVP03001 | Failed to parse VP Token               | -           | Check VP Token format and structure.                     |
+| SSDKOVP03002 | Invalid credential format              | -           | Verify the credential format is supported.               |
+| SSDKOVP03003 | No suitable verifier found             | -           | Register a VPTokenVerifier for the credential format.    |
+| SSDKOVP03004 | VP verification failed                 | -           | Check credential signatures and public keys.             |
+| SSDKOVP03005 | Insufficient public keys provided      | -           | Provide all required issuer/holder public keys.          |
+| SSDKOVP03006 | DCQL ID not found in query             | -           | Ensure VP Token contains credentials matching DCQL.      |
+| SSDKOVP03007 | DCQL Query has no credentials defined  | -           | Add credential definitions to the DCQL query.            |
+| SSDKOVP03008 | Credential format mismatch             | -           | Verify credential format matches DCQL query.             |
+| SSDKOVP03009 | Credential count mismatch              | -           | Ensure VP Token contains expected number of credentials. |
+| SSDKOVP03010 | Credential meta condition not satisfied| -           | Verify credential meta matches DCQL query.               |
+| SSDKOVP03011 | Credential set requirements not satisfied | -        | Ensure presented credentials satisfy credential_sets options. |
+| SSDKOVP03012 | Credential issuer not in trusted authorities | -     | Verify credential issuer matches trusted_authorities in DCQL query. |
 
 <br>
 
@@ -120,13 +122,13 @@ public class OID4VPException extends Exception {
 
 | Error Code    | Error Message                          | Description | Action Required                                      |
 |---------------|----------------------------------------|-------------|------------------------------------------------------|
-| SSOID4VP04000 | Failed to sign JWT                     | -           | Check signer and key configuration.                  |
-| SSOID4VP04001 | JWT has not been signed                | -           | Sign the JWT before serialization.                   |
-| SSOID4VP04002 | Failed to serialize JWT                | -           | Verify JWT structure and content.                    |
-| SSOID4VP04003 | Invalid signature format               | -           | Check signature encoding and format.                 |
-| SSOID4VP04004 | Unsupported key algorithm              | -           | Use a supported algorithm (e.g., ES256).             |
-| SSOID4VP04005 | Invalid key                            | -           | Verify key format and validity.                      |
-| SSOID4VP04006 | Failed to convert DER to P1363         | -           | Check signature data format.                         |
+| SSDKOVP04000 | Failed to sign JWT                     | -           | Check signer and key configuration.                  |
+| SSDKOVP04001 | JWT has not been signed                | -           | Sign the JWT before serialization.                   |
+| SSDKOVP04002 | Failed to serialize JWT                | -           | Verify JWT structure and content.                    |
+| SSDKOVP04003 | Invalid signature format               | -           | Check signature encoding and format.                 |
+| SSDKOVP04004 | Unsupported key algorithm              | -           | Use a supported algorithm (e.g., ES256).             |
+| SSDKOVP04005 | Invalid key                            | -           | Verify key format and validity.                      |
+| SSDKOVP04006 | Failed to convert DER to P1363         | -           | Check signature data format.                         |
 
 <br>
 
@@ -134,10 +136,10 @@ public class OID4VPException extends Exception {
 
 | Error Code    | Error Message                          | Description | Action Required                                      |
 |---------------|----------------------------------------|-------------|------------------------------------------------------|
-| SSOID4VP05000 | Failed to load configuration           | -           | Check database connection and config table.          |
-| SSOID4VP05001 | Failed to save configuration           | -           | Verify database write permissions.                   |
-| SSOID4VP05002 | Configuration not found                | -           | Initialize OID4VP configuration in database.         |
-| SSOID4VP05003 | Configuration already exists           | -           | Use update instead of create for existing config.    |
+| SSDKOVP05000 | Failed to load configuration           | -           | Check database connection and config table.          |
+| SSDKOVP05001 | Failed to save configuration           | -           | Verify database write permissions.                   |
+| SSDKOVP05002 | Configuration not found                | -           | Initialize OID4VP configuration in database.         |
+| SSDKOVP05003 | Configuration already exists           | -           | Use update instead of create for existing config.    |
 
 <br>
 
@@ -145,14 +147,14 @@ public class OID4VPException extends Exception {
 
 | Error Code    | Error Message                          | Description | Action Required                                      |
 |---------------|----------------------------------------|-------------|------------------------------------------------------|
-| SSOID4VP06000 | Failed to load scope mappings          | -           | Check database connection and scope mapping table.   |
-| SSOID4VP06001 | Failed to save scope mapping           | -           | Verify database write permissions.                   |
-| SSOID4VP06002 | Failed to delete scope mapping         | -           | Check if scope mapping exists.                       |
-| SSOID4VP06003 | Scope mapping not found                | -           | Register the requested scope mapping.                |
-| SSOID4VP06004 | Duplicate credential ID                | -           | Use unique credential IDs in DCQL query.             |
-| SSOID4VP06005 | Duplicate claim ID                     | -           | Use unique claim IDs in DCQL query.                  |
-| SSOID4VP06006 | Failed to update scope mapping         | -           | Check scope mapping data and retry.                  |
-| SSOID4VP06007 | Scope already exists                   | -           | Use update instead of create for existing scope.     |
+| SSDKOVP06000 | Failed to load scope mappings          | -           | Check database connection and scope mapping table.   |
+| SSDKOVP06001 | Failed to save scope mapping           | -           | Verify database write permissions.                   |
+| SSDKOVP06002 | Failed to delete scope mapping         | -           | Check if scope mapping exists.                       |
+| SSDKOVP06003 | Scope mapping not found                | -           | Register the requested scope mapping.                |
+| SSDKOVP06004 | Duplicate credential ID                | -           | Use unique credential IDs in DCQL query.             |
+| SSDKOVP06005 | Duplicate claim ID                     | -           | Use unique claim IDs in DCQL query.                  |
+| SSDKOVP06006 | Failed to update scope mapping         | -           | Check scope mapping data and retry.                  |
+| SSDKOVP06007 | Scope already exists                   | -           | Use update instead of create for existing scope.     |
 
 <br>
 
@@ -160,14 +162,14 @@ public class OID4VPException extends Exception {
 
 | Error Code    | Error Message                          | Description | Action Required                                      |
 |---------------|----------------------------------------|-------------|------------------------------------------------------|
-| SSOID4VP07000 | Encryption key not configured          | -           | Set vpTokenEncryptionKey in OID4VP configuration.    |
-| SSOID4VP07001 | Invalid encryption key length          | -           | Use a 32-byte Base64-encoded key for AES-256.        |
-| SSOID4VP07002 | Failed to encrypt                      | -           | Check encryption key and input data.                 |
-| SSOID4VP07003 | Failed to decrypt                      | -           | Verify encryption key matches and data is valid.     |
-| SSOID4VP07004 | Failed to initialize encryptor         | -           | Check encryption key configuration.                  |
-| SSOID4VP07005 | Cryptographic algorithm not available  | -           | Install required cryptographic provider.             |
-| SSOID4VP07006 | Failed to decode data                  | -           | Check data encoding format (Base64, etc.).           |
-| SSOID4VP07007 | Unsupported format                     | -           | Use a supported data format.                         |
+| SSDKOVP07000 | Encryption key not configured          | -           | Set vpTokenEncryptionKey in OID4VP configuration.    |
+| SSDKOVP07001 | Invalid encryption key length          | -           | Use a 32-byte Base64-encoded key for AES-256.        |
+| SSDKOVP07002 | Failed to encrypt                      | -           | Check encryption key and input data.                 |
+| SSDKOVP07003 | Failed to decrypt                      | -           | Verify encryption key matches and data is valid.     |
+| SSDKOVP07004 | Failed to initialize encryptor         | -           | Check encryption key configuration.                  |
+| SSDKOVP07005 | Cryptographic algorithm not available  | -           | Install required cryptographic provider.             |
+| SSDKOVP07006 | Failed to decode data                  | -           | Check data encoding format (Base64, etc.).           |
+| SSDKOVP07007 | Unsupported format                     | -           | Use a supported data format.                         |
 
 <br>
 
@@ -175,8 +177,8 @@ public class OID4VPException extends Exception {
 
 | Error Code    | Error Message                              | Description | Action Required                                      |
 |---------------|--------------------------------------------|-------------|------------------------------------------------------|
-| SSOID4VP08000 | Failed to parse DCQL                       | -           | Verify DCQL JSON syntax and structure.               |
-| SSOID4VP08001 | No adapter found for credential format     | -           | Register adapter for the credential format.          |
+| SSDKOVP08000 | Failed to parse DCQL                       | -           | Verify DCQL JSON syntax and structure.               |
+| SSDKOVP08001 | No adapter found for credential format     | -           | Register adapter for the credential format.          |
 
 <br>
 
@@ -184,9 +186,9 @@ public class OID4VPException extends Exception {
 
 | Error Code    | Error Message                          | Description | Action Required                                      |
 |---------------|----------------------------------------|-------------|------------------------------------------------------|
-| SSOID4VP99000 | Invalid parameter                      | -           | Check parameter value and format.                    |
-| SSOID4VP99001 | Parameter cannot be null               | -           | Provide a non-null value for the parameter.          |
-| SSOID4VP99002 | Parameter cannot be empty              | -           | Provide a non-empty value for the parameter.         |
-| SSOID4VP99999 | Unexpected error occurred              | -           | Check logs for detailed error information.           |
+| SSDKOVP99000 | Invalid parameter                      | -           | Check parameter value and format.                    |
+| SSDKOVP99001 | Parameter cannot be null               | -           | Provide a non-null value for the parameter.          |
+| SSDKOVP99002 | Parameter cannot be empty              | -           | Provide a non-empty value for the parameter.         |
+| SSDKOVP99999 | Unexpected error occurred              | -           | Check logs for detailed error information.           |
 
 <br>

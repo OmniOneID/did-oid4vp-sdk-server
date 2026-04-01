@@ -23,8 +23,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
+import org.omnione.did.oid4vc.dcql.core.ClaimMatchingHelper;
 import org.omnione.did.oid4vc.dcql.core.credential.CredentialAdapter;
 import org.omnione.did.oid4vc.dcql.core.credential.ParsedCredential;
+import org.omnione.did.oid4vc.dcql.datamodel.DCQLQuery;
 import org.omnione.did.oid4vc.dcql.exception.DCQLException;
 import org.omnione.did.opendidvc.datamodel.VerifiablePresentation;
 
@@ -135,6 +137,45 @@ public class OpenDIDVCCredentialAdapter implements CredentialAdapter {
     @Override
     public Set<String> getReservedClaimNames() {
         return RESERVED_CLAIMS;
+    }
+
+    @Override
+    public Set<String> extractMatchingClaims(ParsedCredential credential,
+        List<DCQLQuery.ClaimQuery> claimQueries) {
+        return ClaimMatchingHelper.extractMatchingClaimsByPath(credential.getAllClaims(), claimQueries);
+    }
+
+    @Override
+    public boolean matchesTrustedAuthorities(ParsedCredential credential,
+        List<DCQLQuery.TrustedAuthority> trustedAuthorities) {
+
+        if (trustedAuthorities == null || trustedAuthorities.isEmpty()) {
+            return true;
+        }
+
+        Map<String, Object> metadata = credential.getMetadata();
+
+        for (DCQLQuery.TrustedAuthority authority : trustedAuthorities) {
+            if (authority == null || authority.getType() == null || authority.getValues() == null) {
+                continue;
+            }
+
+            switch (authority.getType()) {
+                case "x509_san_dns":
+                case "x509_san_uri":
+                    // OpenDID VC: check issuer field
+                    Object issuer = metadata.get("issuer");
+                    if (issuer instanceof String && authority.getValues().contains(issuer)) {
+                        return true;
+                    }
+                    break;
+                default:
+                    log.debug("Trusted authority type '{}' not supported for OpenDID VC", authority.getType());
+                    break;
+            }
+        }
+
+        return false;
     }
 
     // ========== Private Helper Methods ==========
