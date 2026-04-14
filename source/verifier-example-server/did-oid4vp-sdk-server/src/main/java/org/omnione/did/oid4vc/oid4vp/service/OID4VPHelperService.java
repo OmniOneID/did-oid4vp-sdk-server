@@ -43,7 +43,6 @@ import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.omnione.did.oid4vc.dcql.core.DCQLClaimVerifier;
 import org.omnione.did.oid4vc.dcql.core.DCQLCredentialMatcher;
 import org.omnione.did.oid4vc.dcql.core.DCQLQueryValidator;
 import org.omnione.did.oid4vc.dcql.core.credential.ParsedCredential;
@@ -596,12 +595,11 @@ public class OID4VPHelperService {
                   parsedCredential = DCQLCredentialMatcher.parseCredential(
                       credential, expectedCredential.getFormat());
                 }
-                DCQLClaimVerifier.ClaimVerificationResult claimResult = DCQLClaimVerifier.verify(
+                String failedClaim = DCQLCredentialMatcher.verifyClaimConstraints(
                     parsedCredential, expectedCredential.getClaims());
-                if (!claimResult.isSatisfied()) {
+                if (failedClaim != null) {
                   throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_CLAIM_MISMATCH,
-                      "Credential '" + credentialType + "' - Claim not satisfied: "
-                          + claimResult.getFailedClaim());
+                      "Credential '" + credentialType + "' - Claim not satisfied: " + failedClaim);
                 }
                 log.debug("Claim verification passed for credential: {}", credentialType);
               } catch (DCQLException e) {

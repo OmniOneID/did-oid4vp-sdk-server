@@ -93,6 +93,58 @@ public class DCQLCredentialMatcher {
   }
 
   /**
+   * Verifies claim-level DCQL constraints against a parsed credential.
+   *
+   * <p>Each {@code ClaimQuery} is evaluated independently via the format-specific
+   * adapter's {@code extractMatchingClaims}. A claim is considered satisfied when
+   * the adapter returns a non-empty match set for it.
+   *
+   * <p>{@code claim_sets} is not evaluated here; callers that need claim_sets
+   * semantics must handle it separately.
+   *
+   * @return {@code null} if all claim queries are satisfied, otherwise a short
+   *     human-readable descriptor of the first unsatisfied claim query
+   */
+  public static String verifyClaimConstraints(ParsedCredential credential,
+      List<DCQLQuery.ClaimQuery> claimQueries) throws DCQLException {
+
+    if (claimQueries == null || claimQueries.isEmpty()) {
+      return null;
+    }
+
+    Optional<CredentialAdapter> adapterOpt = registry.findAdapter(credential.getFormat());
+    if (adapterOpt.isEmpty()) {
+      throw new DCQLException("No adapter registered for format: " + credential.getFormat());
+    }
+    CredentialAdapter adapter = adapterOpt.get();
+
+    for (DCQLQuery.ClaimQuery claimQuery : claimQueries) {
+      Set<String> matched = adapter.extractMatchingClaims(
+          credential, Collections.singletonList(claimQuery));
+
+      if (matched == null || matched.isEmpty()) {
+        String descriptor = describeClaimQuery(claimQuery);
+        log.debug("DCQL claim verification failed for {}", descriptor);
+        return descriptor;
+      }
+    }
+    return null;
+  }
+
+  private static String describeClaimQuery(DCQLQuery.ClaimQuery claimQuery) {
+    if (claimQuery.getNamespace() != null && claimQuery.getClaimName() != null) {
+      return claimQuery.getNamespace() + "." + claimQuery.getClaimName();
+    }
+    if (claimQuery.getPath() != null) {
+      return "path=" + claimQuery.getPath();
+    }
+    if (claimQuery.getId() != null) {
+      return "id=" + claimQuery.getId();
+    }
+    return "<unknown claim>";
+  }
+
+  /**
    * Extracts matching claim names based on DCQL query.
    * Delegates format-specific claim matching to the appropriate adapter.
    */
