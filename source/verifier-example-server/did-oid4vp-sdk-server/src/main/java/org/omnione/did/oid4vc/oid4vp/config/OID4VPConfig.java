@@ -106,6 +106,9 @@ public class OID4VPConfig {
     public static class Verification {
         @JsonProperty("skipX5cChainValidation")
         private boolean skipX5cChainValidation = false;
+
+        @JsonProperty("enforceClaimConstraints")
+        private boolean enforceClaimConstraints = false;
     }
 
     @Data

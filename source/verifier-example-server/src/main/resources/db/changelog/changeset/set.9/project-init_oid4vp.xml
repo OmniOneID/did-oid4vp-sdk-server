@@ -66,7 +66,8 @@
     "vpTokenEncryptionKey": "opAOdwHlm+TS4nFPAAVWKYxeRT0yrjfbScPf50tYp6I="
   },
   "verification": {
-    "skipX5cChainValidation": false
+    "skipX5cChainValidation": false,
+    "enforceClaimConstraints": false
   }
 }]]></column>
     </insert>

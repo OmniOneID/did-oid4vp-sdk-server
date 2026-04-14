@@ -43,6 +43,7 @@ import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.omnione.did.oid4vc.dcql.core.DCQLClaimVerifier;
 import org.omnione.did.oid4vc.dcql.core.DCQLCredentialMatcher;
 import org.omnione.did.oid4vc.dcql.core.DCQLQueryValidator;
 import org.omnione.did.oid4vc.dcql.core.credential.ParsedCredential;
@@ -560,9 +561,10 @@ public class OID4VPHelperService {
             }
 
             // Meta condition validation
+            ParsedCredential parsedCredential = null;
             if (expectedCredential.getMeta() != null && !expectedCredential.getMeta().isEmpty()) {
               try {
-                ParsedCredential parsedCredential = DCQLCredentialMatcher.parseCredential(
+                parsedCredential = DCQLCredentialMatcher.parseCredential(
                     credential, expectedCredential.getFormat());
 
                 if (!DCQLCredentialMatcher.matchesMetadata(parsedCredential, expectedCredential.getMeta())) {
@@ -573,6 +575,38 @@ public class OID4VPHelperService {
               } catch (DCQLException e) {
                 throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_META_MISMATCH,
                     "Credential '" + credentialType + "' - Failed to parse for meta validation: " + e.getMessage());
+              }
+            }
+
+            // Claim-level validation (optional, controlled by verification.enableClaimVerification)
+            boolean enforceClaimConstraints = config.getVerification() != null
+                && config.getVerification().isEnforceClaimConstraints();
+            if (enforceClaimConstraints
+                && expectedCredential.getClaims() != null
+                && !expectedCredential.getClaims().isEmpty()) {
+
+              if (expectedCredential.getClaimSets() != null
+                  && !expectedCredential.getClaimSets().isEmpty()) {
+                log.warn("DCQL claim_sets is not supported; skipping claim_sets evaluation for credential: {}",
+                    credentialType);
+              }
+
+              try {
+                if (parsedCredential == null) {
+                  parsedCredential = DCQLCredentialMatcher.parseCredential(
+                      credential, expectedCredential.getFormat());
+                }
+                DCQLClaimVerifier.ClaimVerificationResult claimResult = DCQLClaimVerifier.verify(
+                    parsedCredential, expectedCredential.getClaims());
+                if (!claimResult.isSatisfied()) {
+                  throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_CLAIM_MISMATCH,
+                      "Credential '" + credentialType + "' - Claim not satisfied: "
+                          + claimResult.getFailedClaim());
+                }
+                log.debug("Claim verification passed for credential: {}", credentialType);
+              } catch (DCQLException e) {
+                throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_CLAIM_MISMATCH,
+                    "Credential '" + credentialType + "' - Failed to parse for claim validation: " + e.getMessage());
               }
             }
           }
