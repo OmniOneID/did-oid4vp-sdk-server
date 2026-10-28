@@ -29,8 +29,10 @@ import org.omnione.did.oid4vc.formatter.oid4vp.verifier.dto.IdentifierResult;
 import org.omnione.did.oid4vc.formatter.oid4vp.verifier.dto.VerificationConfig;
 import org.omnione.did.oid4vc.formatter.exception.FormatterException;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.security.cert.X509Certificate;
 import java.util.Base64;
@@ -61,6 +63,7 @@ public class OID4VPHelperService {
   public static final String RESPONSE_MODE_DIRECT_POST = "direct_post";
   public static final String RESPONSE_MODE_FRAGMENT = "fragment";
   public static final String RESPONSE_MODE_DC_API = "dc_api";
+  public static final String RESPONSE_MODE_DIRECT_POST_JWT = "direct_post.jwt";
 
   public static final String PARAM_STATE = "state";
   public static final String PARAM_ERROR = "error";
@@ -99,7 +102,8 @@ public class OID4VPHelperService {
   }
 
   public static boolean requiresResponseUri(String responseMode) {
-    return RESPONSE_MODE_DIRECT_POST.equals(responseMode);
+    return RESPONSE_MODE_DIRECT_POST.equals(responseMode)
+            || RESPONSE_MODE_DIRECT_POST_JWT.equals(responseMode);
   }
 
   /**
@@ -120,7 +124,7 @@ public class OID4VPHelperService {
     try {
       Object jsonObject = objectMapper.readValue(jsonString, Object.class);
       return objectMapper.writeValueAsString(jsonObject);
-    } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+    } catch (JsonProcessingException e) {
       log.warn("Failed to compact JSON string, returning original: {}", e.getMessage());
       return jsonString;
     }
@@ -458,6 +462,47 @@ public class OID4VPHelperService {
   }
 
   /**
+   * Returns the SHA-256 JWK Thumbprint (RFC 7638) of the response encryption key that was
+   * advertised to the wallet in {@code client_metadata.jwks}.
+   *
+   * <p>OpenID4VPHandoverInfo carries this value as its third element when the Authorization
+   * Response is encrypted, and null when it is sent in plaintext. The wallet binds DeviceAuth to
+   * it, so an mdoc presented over {@code direct_post.jwt} only verifies when the same thumbprint
+   * is reproduced here.
+   *
+   * @return the thumbprint, or {@code null} for plaintext responses or when no key is advertised
+   */
+  private byte[] responseEncryptionKeyThumbprint(VerificationSession session) {
+    if (session == null || !RESPONSE_MODE_DIRECT_POST_JWT.equals(session.getResponseMode())
+        || session.getClientMetadata() == null) {
+      return null;
+    }
+    try {
+      JsonNode keys = objectMapper.readTree(session.getClientMetadata()).path("jwks").path("keys");
+      for (JsonNode key : keys) {
+        if (!"EC".equals(key.path("kty").asText())) {
+          continue;
+        }
+        String crv = key.path("crv").asText(null);
+        String x = key.path("x").asText(null);
+        String y = key.path("y").asText(null);
+        if (crv == null || x == null || y == null) {
+          continue;
+        }
+        // RFC 7638: only the required members, lexicographically ordered, no whitespace.
+        String canonical = "{\"crv\":\"" + crv + "\",\"kty\":\"EC\",\"x\":\"" + x
+            + "\",\"y\":\"" + y + "\"}";
+        return MessageDigest.getInstance("SHA-256")
+            .digest(canonical.getBytes(StandardCharsets.UTF_8));
+      }
+      log.warn("No EC key found in client_metadata.jwks; mdoc DeviceAuth will use a null thumbprint");
+    } catch (Exception e) {
+      log.warn("Failed to compute response encryption key thumbprint: {}", e.getMessage());
+    }
+    return null;
+  }
+
+  /**
    * Checks if session has expired and updates status if expired.
    */
   public boolean isSessionExpired(VerificationSession session) {
@@ -553,18 +598,35 @@ public class OID4VPHelperService {
 
           // Format validation against DCQL query
           if (expectedCredential != null) {
-            if (!verifier.getFormat().equals(expectedCredential.getFormat())) {
-              throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_FORMAT_MISMATCH,
-                  "Credential '" + credentialType + "' - Expected format: " + expectedCredential.getFormat() +
-                      ", Actual: " + verifier.getFormat());
+            // VPTokenVerifier.getFormat() returns a fixed constant per verifier instance (e.g.
+            // SDJWTVPVerifier always reports "dc+sd-jwt"), so it can't distinguish credential
+            // sub-variants like dc+sd-jwt-did. Prefer the DCQL CredentialAdapter's content-derived
+            // format (it reads the credential's own JWT typ header) for this comparison, falling
+            // back to verifier.getFormat() only if adapter-based parsing isn't available.
+            String actualFormat = verifier.getFormat();
+            ParsedCredential parsedCredential = null;
+            try {
+              parsedCredential = DCQLCredentialMatcher.parseCredential(
+                  credential, expectedCredential.getFormat());
+              actualFormat = parsedCredential.getFormat();
+            } catch (DCQLException e) {
+              log.debug("DCQL adapter parse failed for format check, falling back to verifier.getFormat(): {}",
+                  e.getMessage());
             }
 
-            // Meta condition validation
-            ParsedCredential parsedCredential = null;
+            if (!actualFormat.equals(expectedCredential.getFormat())) {
+              throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_FORMAT_MISMATCH,
+                  "Credential '" + credentialType + "' - Expected format: " + expectedCredential.getFormat() +
+                      ", Actual: " + actualFormat);
+            }
+
+            // Meta condition validation (reuse the credential parsed above when available)
             if (expectedCredential.getMeta() != null && !expectedCredential.getMeta().isEmpty()) {
               try {
-                parsedCredential = DCQLCredentialMatcher.parseCredential(
-                    credential, expectedCredential.getFormat());
+                if (parsedCredential == null) {
+                  parsedCredential = DCQLCredentialMatcher.parseCredential(
+                      credential, expectedCredential.getFormat());
+                }
 
                 if (!DCQLCredentialMatcher.matchesMetadata(parsedCredential, expectedCredential.getMeta())) {
                   throw new OID4VPException(OID4VPErrorCode.ERR_CODE_VP_META_MISMATCH,
@@ -652,7 +714,8 @@ public class OID4VPHelperService {
             boolean bindingValid;
             if (verifier instanceof MDocVPVerifier mdocVerifier) {
               bindingValid = mdocVerifier.validatePresentationBinding(
-                  credential, config.buildClientId(), session.getNonce(), config.getResponseUrl());
+                  credential, config.buildClientId(), session.getNonce(), config.getResponseUrl(),
+                  responseEncryptionKeyThumbprint(session));
             } else {
               bindingValid = verifier.validatePresentationBinding(
                   credential, config.buildClientId(), session.getNonce());
@@ -764,6 +827,7 @@ public class OID4VPHelperService {
       log.info("Session status updated to COMPLETED for state: {}", session.getState());
 
       if ((RESPONSE_MODE_DIRECT_POST.equals(session.getResponseMode())
+          || RESPONSE_MODE_DIRECT_POST_JWT.equals(session.getResponseMode())
           || RESPONSE_MODE_FRAGMENT.equals(session.getResponseMode()))
           && session.getClientMetadata() != null) {
         Map<String, Object> metadata = null;

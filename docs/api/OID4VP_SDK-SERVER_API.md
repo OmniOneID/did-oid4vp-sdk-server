@@ -17,12 +17,13 @@ OID4VP SDK Server API
 
 - Subject: OID4VP SDK Server API
 - Author: Suhyun Forten Lee
-- Date: 2026-01-30
+- Date: 2026-10-28
 - Version: v1.0.0
 
 | Version | Date | Changes |
 |---------|------|---------|
 | v1.0.0 | 2026-01-30 | Initial release |
+| v1.0.0 | 2026-10-28 | Added the `encryption` configuration for encrypted responses (direct_post.jwt) |
 
 
 <div style="page-break-after: always;"></div>
@@ -939,6 +940,7 @@ public class OID4VPConfig {
     private Endpoints endpoints;
     private ClientMetadata clientMetadata;
     private Crypto crypto;
+    private Encryption encryption;
     private Verification verification;
 
     @Data
@@ -965,8 +967,16 @@ public class OID4VPConfig {
     }
 
     @Data
+    public static class Encryption {
+        private String alg;  // default: "ECDH-ES"
+        private String enc;  // default: "A256GCM"
+    }
+
+    @Data
     public static class Verification {
         private boolean skipX5cChainValidation;  // default: false
     }
 }
 ```
+
+`encryption` holds the values the application advertises for encrypted Authorization Responses (`direct_post.jwt`). `JweResponseDecryptor` always requires `ECDH-ES` with `A256GCM` regardless of these values, so keep them at the defaults.

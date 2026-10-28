@@ -19,6 +19,7 @@
 | Version | Date | Changes |
 |---------|------|---------|
 | 1.0.0 | 2025-01-30 | Initial release |
+| 1.0.0 | 2026-10-28 | Added encrypted responses (direct_post.jwt) and DID-bound formats (dc+sd-jwt-did, mso_mdoc-did) |
 
 ## 1. Overview
 
@@ -36,6 +37,7 @@ It enables Verifier server developers to easily implement VP (Verifiable Present
 | **Multiple VP Formats** | Verify various credential formats including SD-JWT, mDoc (ISO 18013-5), OpenDID VC |
 | **JAR (JWT-Secured Authorization Request)** | Generate signed Authorization Requests compliant with RFC 9101 |
 | **VP Token Encrypted Storage** | VP Token encryption using AES-256-GCM |
+| **Encrypted Authorization Response** | Decrypt `direct_post.jwt` responses (JWE, ECDH-ES + A256GCM) and bind mDoc DeviceAuth to the encryption key |
 | **Flexible Storage** | Support for In-Memory, File, and JPA storage options |
 
 ### 1.3 Prerequisites
@@ -297,6 +299,10 @@ oid4vp:
   },
   "crypto": {
     "vpTokenEncryptionKey": "opAOdwHlm+TS4nFPAAVWKYxeRT0yrjfbScPf50tYp6I="
+  },
+  "encryption": {
+    "alg": "ECDH-ES",
+    "enc": "A256GCM"
   },
   "verification": {
     "skipX5cChainValidation": false
@@ -879,6 +885,8 @@ VPTokenVerifier implementations provided by the Formatter SDK (`did-oid4vc-forma
 | `MDocVPVerifier` | `mso_mdoc` | mDoc (ISO 18013-5) Verifiable Credential |
 | `OpenDIDVPVerifier` | `opendid_vc` | OpenDID specification Verifiable Credential |
 
+A DCQL `format` can also request the DID-bound variants `dc+sd-jwt-did` and `mso_mdoc-did`. They are verified by `SDJWTVPVerifier` and `MDocVPVerifier`. When the SDK checks the DCQL format, it reads the actual format from the credential itself: the JWT `typ` header for SD-JWT, and the issuer `kid` in IssuerAuth for mso_mdoc.
+
 ---
 
 ## 6. External Integration Implementation
@@ -1145,5 +1153,29 @@ public class KeyGenerator {
 ### 9.5 Error Codes
 
 For SDK error codes, please refer to the `OID4VPSDKError.md` (OID4VP SDK errors) and `FormatterSDKError.md` (Formatter SDK errors) documents.
+
+
+### 9.6 Encrypted Authorization Response (direct_post.jwt)
+
+With `response_mode=direct_post.jwt`, the wallet encrypts the Authorization Response as a compact JWE and posts it to `response_uri` in the `response` parameter. As with `direct_post`, `response_uri` is required.
+
+**Application side**
+
+1. Generate an EC P-256 key pair for the request and advertise the public key, with a `kid`, in `client_metadata.jwks`.
+2. Keep the private key so that it can be found by the `kid` when the response arrives.
+3. Decrypt the `response` parameter with `JweResponseDecryptor`, then process `vp_token` and `state` from the decrypted payload in the same way as a plaintext response.
+
+```java
+JWEHeader header = jweResponseDecryptor.parseHeader(jweCompact);  // read the kid to find the private key
+JweResponseDecryptor.DecryptedResponse decrypted =
+        jweResponseDecryptor.decrypt(jweCompact, recipientPrivateKey);
+Map<String, Object> payload = objectMapper.readValue(decrypted.getPlaintext(), Map.class);
+// payload contains vp_token and state
+```
+
+**SDK side**
+
+- `JweResponseDecryptor` accepts only `ECDH-ES` with `A256GCM`. Other combinations fail with `SSDKOVP07008`, and a malformed header fails with `SSDKOVP07009`. The `encryption.alg`/`encryption.enc` configuration does not change this.
+- For `mso_mdoc`, DeviceAuth is bound to the SHA-256 JWK Thumbprint (RFC 7638) of the first EC key in the session's `client_metadata.jwks`, as OpenID4VP requires for encrypted responses. If the wallet encrypted to a different key, DeviceAuth verification fails.
 
 ---

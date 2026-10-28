@@ -17,12 +17,13 @@ OID4VP SDK Server API
 
 - 주제: OID4VP SDK Server API
 - 작성: 이수현
-- 일자: 2026-01-30
+- 일자: 2026-10-28
 - 버전: v1.0.0
 
 | 버전   | 일자       | 변경 내용                 |
 | ------ | ---------- | -------------------------|
 | v1.0.0 | 2026-01-30 | 초기 작성                 |
+| v1.0.0 | 2026-10-28 | 암호화 응답(direct_post.jwt)용 `encryption` 설정 추가 |
 
 
 <div style="page-break-after: always;"></div>
@@ -939,6 +940,7 @@ public class OID4VPConfig {
     private Endpoints endpoints;
     private ClientMetadata clientMetadata;
     private Crypto crypto;
+    private Encryption encryption;
     private Verification verification;
 
     @Data
@@ -965,8 +967,16 @@ public class OID4VPConfig {
     }
 
     @Data
+    public static class Encryption {
+        private String alg;  // default: "ECDH-ES"
+        private String enc;  // default: "A256GCM"
+    }
+
+    @Data
     public static class Verification {
         private boolean skipX5cChainValidation;  // default: false
     }
 }
 ```
+
+`encryption`은 애플리케이션이 암호화된 Authorization Response(`direct_post.jwt`)에 대해 Wallet에 알리는 값이다. `JweResponseDecryptor`는 이 값과 관계없이 항상 `ECDH-ES`와 `A256GCM`만 허용하므로 기본값을 유지한다.

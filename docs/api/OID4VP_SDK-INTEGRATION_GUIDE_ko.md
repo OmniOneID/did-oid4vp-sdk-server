@@ -19,6 +19,7 @@
 | 버전 | 날짜         | 변경 내용 |
 |------|------------|----------|
 | 1.0.0 | 2025-01-30 | 최초 작성 |
+| 1.0.0 | 2026-10-28 | 암호화 응답(direct_post.jwt)과 DID 바인딩 형식(dc+sd-jwt-did, mso_mdoc-did) 추가 |
 
 ## 1. 개요
 
@@ -36,6 +37,7 @@ Verifier 서버 개발자가 VP(Verifiable Presentation) 검증 기능을 쉽게
 | **다양한 VP 포맷** | SD-JWT, mDoc (ISO 18013-5), OpenDID VC 등 다양한 크리덴셜 포맷 검증 |
 | **JAR(JWT-Secured Authorization Request)** | RFC 9101 준수 서명된 Authorization Request 생성 |
 | **VP Token 암호화 저장** | AES-256-GCM을 사용한 VP Token 암호화 |
+| **암호화된 Authorization Response** | `direct_post.jwt` 응답(JWE, ECDH-ES + A256GCM) 복호화 및 mDoc DeviceAuth의 암호화 키 바인딩 |
 | **유연한 저장소** | In-Memory, File, JPA 등 다양한 저장소 지원 |
 
 ### 1.3 전제 조건
@@ -297,6 +299,10 @@ oid4vp:
   },
   "crypto": {
     "vpTokenEncryptionKey": "opAOdwHlm+TS4nFPAAVWKYxeRT0yrjfbScPf50tYp6I="
+  },
+  "encryption": {
+    "alg": "ECDH-ES",
+    "enc": "A256GCM"
   },
   "verification": {
     "skipX5cChainValidation": false
@@ -879,6 +885,8 @@ Formatter SDK (`did-oid4vc-formatter-sdk-server`)에서 제공하는 VPTokenVeri
 | `MDocVPVerifier` | `mso_mdoc` | mDoc (ISO 18013-5) Verifiable Credential |
 | `OpenDIDVPVerifier` | `opendid_vc` | OpenDID 규격 Verifiable Credential |
 
+DCQL `format`에는 DID 바인딩 형식인 `dc+sd-jwt-did`와 `mso_mdoc-did`도 쓸 수 있다. 이 형식은 `SDJWTVPVerifier`와 `MDocVPVerifier`가 검증한다. SDK는 DCQL format을 확인할 때 실제 형식을 자격증명에서 읽는다. SD-JWT는 JWT `typ` 헤더, mso_mdoc은 IssuerAuth의 Issuer `kid`를 기준으로 한다.
+
 ---
 
 ## 6. 외부 연동 구현
@@ -1145,5 +1153,29 @@ public class KeyGenerator {
 ### 9.5 에러 코드
 
 SDK 에러 코드는 `OID4VPSDKError.md` (OID4VP SDK 에러), `FormatterSDKError.md` (Formatter SDK 에러) 문서를 참조하세요.
+
+
+### 9.6 암호화된 Authorization Response (direct_post.jwt)
+
+`response_mode=direct_post.jwt`이면 Wallet은 Authorization Response를 compact JWE로 암호화해 `response` 파라미터로 `response_uri`에 전송한다. `direct_post`와 마찬가지로 `response_uri`가 필요하다.
+
+**애플리케이션에서 할 일**
+
+1. 요청마다 EC P-256 키 쌍을 만들고, 공개키를 `kid`와 함께 `client_metadata.jwks`에 넣는다.
+2. 응답이 왔을 때 `kid`로 찾을 수 있도록 개인키를 보관한다.
+3. `response` 파라미터를 `JweResponseDecryptor`로 복호화한 뒤, 복호화된 payload의 `vp_token`과 `state`를 평문 응답과 같은 방식으로 처리한다.
+
+```java
+JWEHeader header = jweResponseDecryptor.parseHeader(jweCompact);  // kid로 개인키 조회
+JweResponseDecryptor.DecryptedResponse decrypted =
+        jweResponseDecryptor.decrypt(jweCompact, recipientPrivateKey);
+Map<String, Object> payload = objectMapper.readValue(decrypted.getPlaintext(), Map.class);
+// payload에 vp_token과 state가 들어 있음
+```
+
+**SDK 동작**
+
+- `JweResponseDecryptor`는 `ECDH-ES`와 `A256GCM` 조합만 허용한다. 다른 조합은 `SSDKOVP07008`, 헤더 형식 오류는 `SSDKOVP07009`로 실패한다. `encryption.alg`/`encryption.enc` 설정은 이 동작을 바꾸지 않는다.
+- `mso_mdoc`의 DeviceAuth는 OpenID4VP 규격대로 세션 `client_metadata.jwks`의 첫 번째 EC 키의 SHA-256 JWK Thumbprint(RFC 7638)에 바인딩된다. Wallet이 다른 키로 암호화했다면 DeviceAuth 검증이 실패한다.
 
 ---

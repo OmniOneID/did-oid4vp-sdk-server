@@ -20,12 +20,13 @@ OID4VP SDK Error
 
 - Subject: OID4VPSDKError
 - Author: Suhyun Forten Lee
-- Date: 2025-01-30
+- Date: 2026-10-28
 - Version: v1.0.0
 
 | Version  | Date       | Changes         |
 | -------- |------------| --------------- |
 | v1.0.0   | 2025-01-30 | Initial version |
+| v1.0.0   | 2026-10-28 | Added JWE response error codes (SSDKOVP07008, SSDKOVP07009) |
 
 <div style="page-break-after: always;"></div>
 
@@ -170,6 +171,8 @@ public class OID4VPException extends Exception {
 | SSDKOVP07005 | Cryptographic algorithm not available  | -           | Install required cryptographic provider.             |
 | SSDKOVP07006 | Failed to decode data                  | -           | Check data encoding format (Base64, etc.).           |
 | SSDKOVP07007 | Unsupported format                     | -           | Use a supported data format.                         |
+| SSDKOVP07008 | Failed to decrypt JWE response         | -           | Check that the response is a compact JWE using ECDH-ES and A256GCM, encrypted to the key advertised in client_metadata.jwks. |
+| SSDKOVP07009 | Failed to parse JWE header             | -           | Check that the response is a valid compact JWE.      |
 
 <br>
 
