@@ -20,13 +20,14 @@ OID4VP SDK Error
 
 - Subject: OID4VPSDKError
 - Author: Suhyun Forten Lee
-- Date: 2026-10-28
-- Version: v1.0.0
+- Date: 2026-11-03
+- Version: v3.0.0
 
 | Version  | Date       | Changes         |
 | -------- |------------| --------------- |
 | v1.0.0   | 2025-01-30 | Initial version |
 | v1.0.0   | 2026-10-28 | Added JWE response error codes (SSDKOVP07008, SSDKOVP07009) |
+| v3.0.0 | 2026-11-03 | Added SSDKOVP03013; aligned the document version with the SDK version |
 
 <div style="page-break-after: always;"></div>
 
@@ -116,6 +117,7 @@ public class OID4VPException extends Exception {
 | SSDKOVP03010 | Credential meta condition not satisfied| -           | Verify credential meta matches DCQL query.               |
 | SSDKOVP03011 | Credential set requirements not satisfied | -        | Ensure presented credentials satisfy credential_sets options. |
 | SSDKOVP03012 | Credential issuer not in trusted authorities | -     | Verify credential issuer matches trusted_authorities in DCQL query. |
+| SSDKOVP03013 | Credential claim constraint not satisfied | - | Verify the presented claim values satisfy the DCQL claim constraints (values). |
 
 <br>
 

@@ -20,12 +20,13 @@ OID4VC Formatter SDK Error
 
 - Subject: FormatterSDKError
 - Author: Suhyun Forten Lee
-- Date: 2025-01-30
-- Version: v1.0.0
+- Date: 2026-11-03
+- Version: v3.0.0
 
 | Version  | Date       | Changes         |
 | -------- |------------| --------------- |
 | v1.0.0   | 2025-01-30 | Initial version |
+| v3.0.0 | 2026-11-03 | Aligned the document version with the SDK version |
 
 <div style="page-break-after: always;"></div>
 

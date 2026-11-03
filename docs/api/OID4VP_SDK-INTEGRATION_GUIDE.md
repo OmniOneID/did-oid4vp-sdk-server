@@ -20,6 +20,7 @@
 |---------|------|---------|
 | 1.0.0 | 2025-01-30 | Initial release |
 | 1.0.0 | 2026-10-28 | Added encrypted responses (direct_post.jwt) and DID-bound formats (dc+sd-jwt-did, mso_mdoc-did) |
+| 3.0.0 | 2026-11-03 | Aligned the document version with the SDK version |
 
 ## 1. Overview
 

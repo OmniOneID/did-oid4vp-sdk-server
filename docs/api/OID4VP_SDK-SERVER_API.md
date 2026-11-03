@@ -17,13 +17,14 @@ OID4VP SDK Server API
 
 - Subject: OID4VP SDK Server API
 - Author: Suhyun Forten Lee
-- Date: 2026-10-28
-- Version: v1.0.0
+- Date: 2026-11-03
+- Version: v3.0.0
 
 | Version | Date | Changes |
 |---------|------|---------|
 | v1.0.0 | 2026-01-30 | Initial release |
 | v1.0.0 | 2026-10-28 | Added the `encryption` configuration for encrypted responses (direct_post.jwt) |
+| v3.0.0 | 2026-11-03 | Aligned the document version with the SDK version |
 
 
 <div style="page-break-after: always;"></div>

@@ -1,7 +1,7 @@
 # Changelog
 
 
-## v3.0.0 (2026-01-30)
+## [Unreleased] (v3.0.0)
 
 ### 🚀 New Features
 
@@ -15,3 +15,8 @@
 - SDK Integration Guide documentation
 - API reference documentation
 - Error code reference for OID4VP SDK and VP Verifier components
+- mso_mdoc presentation support
+- Claim constraint enforcement in DCQL matching (`enforceClaimConstraints`)
+- Encrypted responses (`direct_post.jwt`)
+- DID-bound credential formats (`dc+sd-jwt-did`, `mso_mdoc-did`)
+- Bundles did-oid4vc-formatter-sdk-server 3.0.0 (fat jar with opendid-vc, SD-JWT VC, and mso_mdoc SDKs)
