@@ -1,11 +1,9 @@
 # Changelog
 
 
-## [Unreleased] (v3.0.0)
+## [Released] (v3.0.0)
 
 ### 🚀 New Features
-
-### Added
 
 - Initial release of OID4VP SDK Server
 - Core SDK library implementing the OpenID for Verifiable Presentations (OID4VP) protocol
